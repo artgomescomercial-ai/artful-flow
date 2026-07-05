@@ -14,7 +14,159 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alter_ego_messages: {
+        Row: {
+          created_at: string
+          date: string
+          id: string
+          message: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          id?: string
+          message: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          id?: string
+          message?: string
+        }
+        Relationships: []
+      }
+      daily_logs: {
+        Row: {
+          closed: boolean
+          created_at: string
+          date: string
+          day_reflection: string
+          energy_rating: number | null
+          gratitude: string
+          morning_writing: string
+          ritual_done: boolean
+          updated_at: string
+        }
+        Insert: {
+          closed?: boolean
+          created_at?: string
+          date: string
+          day_reflection?: string
+          energy_rating?: number | null
+          gratitude?: string
+          morning_writing?: string
+          ritual_done?: boolean
+          updated_at?: string
+        }
+        Update: {
+          closed?: boolean
+          created_at?: string
+          date?: string
+          day_reflection?: string
+          energy_rating?: number | null
+          gratitude?: string
+          morning_writing?: string
+          ritual_done?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      daily_tasks: {
+        Row: {
+          created_at: string
+          date: string
+          done: boolean
+          id: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          done?: boolean
+          id?: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          done?: boolean
+          id?: string
+          text?: string
+        }
+        Relationships: []
+      }
+      habit_logs: {
+        Row: {
+          date: string
+          done: boolean
+          habit_key: string
+        }
+        Insert: {
+          date: string
+          done?: boolean
+          habit_key: string
+        }
+        Update: {
+          date?: string
+          done?: boolean
+          habit_key?: string
+        }
+        Relationships: []
+      }
+      knowledge_entries: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          source: string | null
+          title: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          source?: string | null
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          source?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      plan_items: {
+        Row: {
+          created_at: string
+          done: boolean
+          id: string
+          order_index: number
+          plan_key: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          order_index: number
+          plan_key: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          id?: string
+          order_index?: number
+          plan_key?: string
+          text?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
