@@ -1,0 +1,1 @@
+ALTER TABLE public.alter_ego_messages ADD COLUMN IF NOT EXISTS context jsonb;

@@ -16,18 +16,21 @@ export type Database = {
     Tables: {
       alter_ego_messages: {
         Row: {
+          context: Json | null
           created_at: string
           date: string
           id: string
           message: string
         }
         Insert: {
+          context?: Json | null
           created_at?: string
           date: string
           id?: string
           message: string
         }
         Update: {
+          context?: Json | null
           created_at?: string
           date?: string
           id?: string

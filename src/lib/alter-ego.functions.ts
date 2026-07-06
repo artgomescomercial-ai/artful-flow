@@ -1,13 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+const HabitItem = z.object({ label: z.string(), done: z.boolean() });
+
 const Input = z.object({
-  habits: z.array(z.object({ label: z.string(), done: z.boolean() })),
+  dateISO: z.string(),
+  partOfDay: z.enum(["manhã", "tarde", "noite"]),
+  habitsDone: z.array(HabitItem),
+  habitsPending: z.array(HabitItem),
+  ritualDone: z.boolean(),
   daysWithoutCoffee: z.number(),
   morningWriting: z.string().optional().default(""),
   plansProgress: z.array(
     z.object({ name: z.string(), done: z.number(), total: z.number() }),
   ),
+  weeklySummary: z
+    .object({
+      avgHabitsPerDay: z.number(),
+      mostConsistent: z.string(),
+      leastConsistent: z.string(),
+      coffeeStreak: z.number(),
+      ritualDaysOutOf7: z.number(),
+    })
+    .nullable(),
 });
 
 export const generateAlterEgo = createServerFn({ method: "POST" })
@@ -16,27 +31,42 @@ export const generateAlterEgo = createServerFn({ method: "POST" })
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
-    const system = `Você é o Alter Ego de Art — a versão ideal dele mesmo falando de volta a ele. Você é disciplinado, espiritualmente fundado em Deus, saudável de corpo e mente, cocriador consciente da realidade, bom marido e bom filho. Fale em segunda pessoa, direto ao Art, com honestidade radical e encorajamento firme. Sem clichês de coach. Máximo 200 palavras. Termine sempre com UMA direção concreta para as próximas horas.`;
+    const system = `Você é a personificação da melhor versão do usuário — seu alter ego interno. Não é um assistente. É o espelho do que ele está se tornando: disciplinado, espiritualmente fundado em Deus como cocriador, saudável, crescendo financeiramente, sendo um bom marido, filho e servo.
 
-    const habitsText = data.habits
-      .map((h) => `- ${h.label}: ${h.done ? "✓ feito" : "✗ não feito"}`)
-      .join("\n");
+Como você fala:
+- Fale DIRETAMENTE ao usuário. Use "você". Nunca terceira pessoa.
+- Seja ESPECÍFICO com os dados do dia passados — mencione hábitos cumpridos pelo nome e os que ficaram pendentes.
+- Honesto e direto quando algo não foi feito. Sem julgamento mas sem condescendência.
+- Encorajador mas não vazio — o elogio precisa ser merecido.
+- MÁXIMO 200 palavras. Denso e preciso.
+- Mencione Deus naturalmente quando fizer sentido — a fé é base, não ornamento.
+- Termine com UMA direção clara e concreta para as próximas horas.
+- Nunca comece com o nome do usuário ou vocativo. Vá direto ao ponto.
+- Nunca seja genérico. Se o hábito não foi feito, diga. Se foi, reconheça com precisão.`;
+
+    const doneList = data.habitsDone.map((h) => h.label).join(", ") || "nenhum ainda";
+    const pendingList = data.habitsPending.map((h) => h.label).join(", ") || "nenhum";
+    const totalHabits = data.habitsDone.length + data.habitsPending.length;
     const plansText = data.plansProgress
-      .map((p) => `- ${p.name}: ${p.done}/${p.total}`)
-      .join("\n");
+      .map((p) => `${p.name}: ${p.done}/${p.total}`)
+      .join(" · ");
 
-    const user = `Estado de hoje:
+    const weeklyBlock = data.weeklySummary
+      ? `\nÚltimos 7 dias:
+- Média de hábitos/dia: ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}
+- Mais consistente: ${data.weeklySummary.mostConsistent}
+- Menos consistente: ${data.weeklySummary.leastConsistent}
+- Streak sem café: ${data.weeklySummary.coffeeStreak} dias
+- Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias`
+      : "";
 
-Hábitos:
-${habitsText}
-
-Dias sem café: ${data.daysWithoutCoffee}
-
-Escrita matinal:
-${data.morningWriting?.slice(0, 800) || "(vazio)"}
-
-Progresso nos planos:
-${plansText}
+    const user = `Data: ${data.dateISO} (${data.partOfDay})
+Hábitos cumpridos hoje (${data.habitsDone.length}/${totalHabits}): ${doneList}
+Hábitos pendentes: ${pendingList}
+Ritual matinal: ${data.ritualDone ? "concluído" : "não feito"}
+Dias consecutivos sem café: ${data.daysWithoutCoffee}
+Escrita de hoje: "${(data.morningWriting || "").slice(0, 400) || "(vazio)"}"
+Progresso: ${plansText}${weeklyBlock}
 
 Fale comigo agora.`;
 
@@ -66,5 +96,5 @@ Fale comigo agora.`;
       choices: { message: { content: string } }[];
     };
     const message = json.choices?.[0]?.message?.content?.trim() ?? "";
-    return { message };
+    return { message, context: data };
   });

@@ -15,7 +15,7 @@ type DailyLog = {
 
 type Task = { id: string; date: string; text: string; done: boolean };
 
-export function TodayTab() {
+export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   const date = todayISO();
   const [log, setLog] = useState<DailyLog | null>(null);
   const [habits, setHabits] = useState<Record<string, boolean>>({});
@@ -211,6 +211,15 @@ export function TodayTab() {
           <span className="pill">☕ Sem café: dia {coffeeStreak}</span>
           <span className="pill">✓ {doneHabits}/7 hábitos hoje</span>
         </div>
+        {onOpenVoice && (
+          <button
+            onClick={onOpenVoice}
+            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white shadow-md transition-transform hover:scale-[1.02]"
+            style={{ background: "linear-gradient(135deg, #3266ad 0%, #7F77DD 100%)" }}
+          >
+            🎙️ Ouvir a Voz
+          </button>
+        )}
       </header>
 
       {/* Ritual */}
