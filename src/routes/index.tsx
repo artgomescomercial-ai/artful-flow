@@ -1,24 +1,58 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { TodayTab } from "@/components/tabs/TodayTab";
+import { VoiceTab } from "@/components/tabs/VoiceTab";
+import { WeekTab } from "@/components/tabs/WeekTab";
+import { BankTab } from "@/components/tabs/BankTab";
+import { PlansTab } from "@/components/tabs/PlansTab";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+type TabKey = "hoje" | "voz" | "semana" | "banco" | "planos";
+
+const TABS: { key: TabKey; label: string; icon: string }[] = [
+  { key: "hoje", label: "Hoje", icon: "☀️" },
+  { key: "voz", label: "A Voz", icon: "✨" },
+  { key: "semana", label: "Semana", icon: "📅" },
+  { key: "banco", label: "Banco", icon: "📚" },
+  { key: "planos", label: "Planos", icon: "🎯" },
+];
+
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: App,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function App() {
+  const [tab, setTab] = useState<TabKey>("hoje");
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background text-foreground">
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-6">
+        {tab === "hoje" && <TodayTab />}
+        {tab === "voz" && <VoiceTab />}
+        {tab === "semana" && <WeekTab />}
+        {tab === "banco" && <BankTab />}
+        {tab === "planos" && <PlansTab />}
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur">
+        <div className="mx-auto grid max-w-2xl grid-cols-5">
+          {TABS.map((t) => {
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className={`flex flex-col items-center justify-center gap-1 py-3 text-xs transition-colors ${
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span className="text-base leading-none">{t.icon}</span>
+                <span className={active ? "font-semibold" : ""}>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="h-[env(safe-area-inset-bottom)]" />
+      </nav>
     </div>
   );
 }
