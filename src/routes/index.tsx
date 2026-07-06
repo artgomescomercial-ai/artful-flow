@@ -22,12 +22,18 @@ export const Route = createFileRoute("/")({
 
 function App() {
   const [tab, setTab] = useState<TabKey>("hoje");
+  const [autoVoice, setAutoVoice] = useState(false);
+
+  const goVoice = () => {
+    setAutoVoice(true);
+    setTab("voz");
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto max-w-2xl px-4 pb-28 pt-6">
-        {tab === "hoje" && <TodayTab />}
-        {tab === "voz" && <VoiceTab />}
+        {tab === "hoje" && <TodayTab onOpenVoice={goVoice} />}
+        {tab === "voz" && <VoiceTab autoGenerate={autoVoice} />}
         {tab === "semana" && <WeekTab />}
         {tab === "banco" && <BankTab />}
         {tab === "planos" && <PlansTab />}
@@ -40,7 +46,7 @@ function App() {
             return (
               <button
                 key={t.key}
-                onClick={() => setTab(t.key)}
+                onClick={() => { if (t.key !== "voz") setAutoVoice(false); setTab(t.key); }}
                 className={`flex flex-col items-center justify-center gap-1 py-3 text-xs transition-colors ${
                   active ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
