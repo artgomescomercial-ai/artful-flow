@@ -181,7 +181,7 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2">
-              <div className="font-semibold">Art — Versão Ideal</div>
+              <div className="font-semibold">ART</div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 border border-success/40 px-2 py-0.5 text-[10px] text-success">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-75 animate-ping" />
@@ -234,7 +234,7 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
             <div className="py-8 text-center space-y-4">
               <div className="text-5xl">🪞</div>
               <p className="text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                Sua melhor versão está esperando. Mostre os dados do dia e receba a orientação.
+                ART está esperando. Mostre os dados do dia e receba a orientação.
               </p>
               <button
                 onClick={generate}
