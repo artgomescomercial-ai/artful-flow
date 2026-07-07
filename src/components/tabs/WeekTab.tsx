@@ -123,3 +123,185 @@ function ScoreCard({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+function moodColor(energy: number | null): string {
+  if (!energy) return "#8b949e";
+  // 1 = destructive red → 5 = purple accent
+  const palette = ["#da3633", "#d97757", "#e5c454", "#1D9E75", "#7F77DD"];
+  return palette[Math.max(0, Math.min(4, energy - 1))];
+}
+
+function SleepConstellation({
+  days,
+  logs,
+  loading,
+}: {
+  days: Date[];
+  logs: Map<string, { date: string; sleep_hours: number | null; energy_rating: number | null }>;
+  loading: boolean;
+}) {
+  const today = todayISO();
+
+  // Chart geometry
+  const W = 640;
+  const H = 240;
+  const padL = 36;
+  const padR = 16;
+  const padT = 20;
+  const padB = 32;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  const yMin = 3;
+  const yMax = 12;
+  const yTicks = [4, 6, 8, 10, 12];
+  const xFor = (i: number) => padL + (innerW * i) / 6;
+  const yFor = (h: number) => padT + innerH * (1 - (h - yMin) / (yMax - yMin));
+
+  const points = days.map((d, i) => {
+    const rec = logs.get(isoDate(d));
+    const h = rec?.sleep_hours ?? null;
+    const e = rec?.energy_rating ?? null;
+    return h != null ? { i, x: xFor(i), y: yFor(h), h, e, date: isoDate(d) } : null;
+  });
+
+  const withData = points.filter((p): p is NonNullable<typeof p> => p != null);
+
+  // Avg
+  const avg =
+    withData.length > 0
+      ? withData.reduce((s, p) => s + p.h, 0) / withData.length
+      : null;
+
+  return (
+    <section className="card-elev p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-semibold">🌌 Constelação do sono</h2>
+          <p className="text-[11px] text-muted-foreground">
+            Horas de sono · cor = humor (energia do dia)
+          </p>
+        </div>
+        {avg != null && (
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Média</div>
+            <div className="text-lg font-semibold">{avg.toFixed(1)}h</div>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="py-8 text-center text-sm text-muted-foreground">carregando…</div>
+      ) : (
+        <div className="overflow-x-auto">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full min-w-[520px]"
+            style={{ background: "radial-gradient(ellipse at top, #101a2e 0%, #0d1117 70%)", borderRadius: 12 }}
+          >
+            {/* Stars background */}
+            {Array.from({ length: 30 }).map((_, i) => {
+              const sx = (i * 97) % W;
+              const sy = (i * 53) % H;
+              const op = 0.15 + ((i * 7) % 30) / 100;
+              return <circle key={`s${i}`} cx={sx} cy={sy} r={0.6} fill="#e6edf3" opacity={op} />;
+            })}
+
+            {/* Y grid + labels */}
+            {yTicks.map((t) => (
+              <g key={t}>
+                <line
+                  x1={padL}
+                  x2={W - padR}
+                  y1={yFor(t)}
+                  y2={yFor(t)}
+                  stroke="#30363d"
+                  strokeDasharray="2 4"
+                  opacity={0.5}
+                />
+                <text x={padL - 6} y={yFor(t) + 3} textAnchor="end" fontSize="9" fill="#8b949e">
+                  {t}h
+                </text>
+              </g>
+            ))}
+
+            {/* X labels */}
+            {days.map((d, i) => {
+              const isToday = isoDate(d) === today;
+              return (
+                <text
+                  key={i}
+                  x={xFor(i)}
+                  y={H - padB + 16}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill={isToday ? "#7F77DD" : "#8b949e"}
+                  fontWeight={isToday ? 600 : 400}
+                >
+                  {DAY_LABELS[i]}
+                </text>
+              );
+            })}
+
+            {/* Constellation lines */}
+            {withData.length > 1 &&
+              withData.slice(0, -1).map((p, idx) => {
+                const n = withData[idx + 1];
+                return (
+                  <line
+                    key={`l${idx}`}
+                    x1={p.x}
+                    y1={p.y}
+                    x2={n.x}
+                    y2={n.y}
+                    stroke="#7F77DD"
+                    strokeOpacity={0.35}
+                    strokeWidth={1}
+                  />
+                );
+              })}
+
+            {/* Stars (data points) */}
+            {withData.map((p) => {
+              const r = 4 + (p.e ?? 3) * 1.2;
+              const color = moodColor(p.e);
+              return (
+                <g key={p.date}>
+                  <circle cx={p.x} cy={p.y} r={r + 4} fill={color} opacity={0.15} />
+                  <circle cx={p.x} cy={p.y} r={r} fill={color}>
+                    <title>{`${p.date} · ${p.h}h · energia ${p.e ?? "—"}`}</title>
+                  </circle>
+                  <text
+                    x={p.x}
+                    y={p.y - r - 4}
+                    textAnchor="middle"
+                    fontSize="9"
+                    fill="#e6edf3"
+                    opacity={0.8}
+                  >
+                    {p.h}h
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+
+      {/* Legend */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+        <span className="uppercase tracking-wide">Humor:</span>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className="inline-flex items-center gap-1">
+            <span
+              className="inline-block h-2.5 w-2.5 rounded-full"
+              style={{ background: moodColor(n) }}
+            />
+            {n}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
