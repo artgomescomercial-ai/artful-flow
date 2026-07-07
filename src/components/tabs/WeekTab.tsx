@@ -5,12 +5,15 @@ import { startOfWeek, addDays, isoDate, todayISO } from "@/lib/date-utils";
 
 const DAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
+type DayLog = { date: string; sleep_hours: number | null; energy_rating: number | null };
+
 export function WeekTab() {
   const monday = startOfWeek(new Date());
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const today = todayISO();
   const todayDate = new Date();
   const [grid, setGrid] = useState<Map<string, boolean>>(new Map());
+  const [logs, setLogs] = useState<Map<string, DayLog>>(new Map());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { void load(); }, []);
@@ -19,18 +22,21 @@ export function WeekTab() {
     setLoading(true);
     const from = isoDate(days[0]);
     const to = isoDate(days[6]);
-    const { data } = await supabase
-      .from("habit_logs")
-      .select("*")
-      .gte("date", from)
-      .lte("date", to);
+    const [habitsRes, logsRes] = await Promise.all([
+      supabase.from("habit_logs").select("*").gte("date", from).lte("date", to),
+      supabase.from("daily_logs").select("date, sleep_hours, energy_rating").gte("date", from).lte("date", to),
+    ]);
     const m = new Map<string, boolean>();
-    (data ?? []).forEach((r: { date: string; habit_key: string; done: boolean }) =>
+    (habitsRes.data ?? []).forEach((r: { date: string; habit_key: string; done: boolean }) =>
       m.set(`${r.date}|${r.habit_key}`, r.done),
     );
     setGrid(m);
+    const lm = new Map<string, DayLog>();
+    (logsRes.data ?? []).forEach((r) => lm.set(r.date, r as DayLog));
+    setLogs(lm);
     setLoading(false);
   }
+
 
   const totalPossible = 7 * HABITS.length;
   let checks = 0;
