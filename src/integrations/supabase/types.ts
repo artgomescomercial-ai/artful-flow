@@ -48,6 +48,7 @@ export type Database = {
           gratitude: string
           morning_writing: string
           ritual_done: boolean
+          sleep_hours: number | null
           updated_at: string
         }
         Insert: {
@@ -59,6 +60,7 @@ export type Database = {
           gratitude?: string
           morning_writing?: string
           ritual_done?: boolean
+          sleep_hours?: number | null
           updated_at?: string
         }
         Update: {
@@ -70,6 +72,7 @@ export type Database = {
           gratitude?: string
           morning_writing?: string
           ritual_done?: boolean
+          sleep_hours?: number | null
           updated_at?: string
         }
         Relationships: []
