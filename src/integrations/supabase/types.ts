@@ -101,6 +101,51 @@ export type Database = {
         }
         Relationships: []
       }
+      food_log: {
+        Row: {
+          carb_g: number
+          date: string
+          fat_g: number
+          food_name: string
+          id: string
+          kcal: number
+          logged_at: string
+          meal_type: string
+          note: string | null
+          protein_g: number
+          quantity: number | null
+          unit: string | null
+        }
+        Insert: {
+          carb_g?: number
+          date: string
+          fat_g?: number
+          food_name: string
+          id?: string
+          kcal?: number
+          logged_at?: string
+          meal_type: string
+          note?: string | null
+          protein_g?: number
+          quantity?: number | null
+          unit?: string | null
+        }
+        Update: {
+          carb_g?: number
+          date?: string
+          fat_g?: number
+          food_name?: string
+          id?: string
+          kcal?: number
+          logged_at?: string
+          meal_type?: string
+          note?: string | null
+          protein_g?: number
+          quantity?: number | null
+          unit?: string | null
+        }
+        Relationships: []
+      }
       habit_logs: {
         Row: {
           date: string
@@ -143,6 +188,45 @@ export type Database = {
           id?: string
           source?: string | null
           title?: string
+        }
+        Relationships: []
+      }
+      pantry: {
+        Row: {
+          available: boolean
+          category: string
+          created_at: string
+          expiry_date: string | null
+          id: string
+          low_threshold: number | null
+          name: string
+          quantity: number
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          category: string
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          low_threshold?: number | null
+          name: string
+          quantity?: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          category?: string
+          created_at?: string
+          expiry_date?: string | null
+          id?: string
+          low_threshold?: number | null
+          name?: string
+          quantity?: number
+          unit?: string
+          updated_at?: string
         }
         Relationships: []
       }

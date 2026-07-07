@@ -5,16 +5,19 @@ import { VoiceTab } from "@/components/tabs/VoiceTab";
 import { WeekTab } from "@/components/tabs/WeekTab";
 import { BankTab } from "@/components/tabs/BankTab";
 import { PlansTab } from "@/components/tabs/PlansTab";
+import { DietTab } from "@/components/tabs/DietTab";
 
-type TabKey = "hoje" | "voz" | "semana" | "banco" | "planos";
+type TabKey = "hoje" | "voz" | "dieta" | "semana" | "banco" | "planos";
 
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: "hoje", label: "Hoje", icon: "☀️" },
   { key: "voz", label: "A Voz", icon: "✨" },
+  { key: "dieta", label: "Dieta", icon: "🥗" },
   { key: "semana", label: "Semana", icon: "📅" },
   { key: "banco", label: "Banco", icon: "📚" },
   { key: "planos", label: "Planos", icon: "🎯" },
 ];
+
 
 export const Route = createFileRoute("/")({
   component: App,
@@ -34,13 +37,15 @@ function App() {
       <main className="mx-auto max-w-2xl px-4 pb-28 pt-6">
         {tab === "hoje" && <TodayTab onOpenVoice={goVoice} />}
         {tab === "voz" && <VoiceTab autoGenerate={autoVoice} />}
+        {tab === "dieta" && <DietTab />}
         {tab === "semana" && <WeekTab />}
         {tab === "banco" && <BankTab />}
         {tab === "planos" && <PlansTab />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto grid max-w-2xl grid-cols-5">
+        <div className="mx-auto grid max-w-2xl grid-cols-6">
+
           {TABS.map((t) => {
             const active = tab === t.key;
             return (
