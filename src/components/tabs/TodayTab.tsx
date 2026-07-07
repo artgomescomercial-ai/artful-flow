@@ -9,9 +9,11 @@ type DailyLog = {
   day_reflection: string;
   gratitude: string;
   energy_rating: number | null;
+  sleep_hours: number | null;
   closed: boolean;
   ritual_done: boolean;
 };
+
 
 type Task = { id: string; date: string; text: string; done: boolean };
 
