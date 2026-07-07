@@ -5,16 +5,19 @@ import { VoiceTab } from "@/components/tabs/VoiceTab";
 import { WeekTab } from "@/components/tabs/WeekTab";
 import { BankTab } from "@/components/tabs/BankTab";
 import { PlansTab } from "@/components/tabs/PlansTab";
+import { DietTab } from "@/components/tabs/DietTab";
 
-type TabKey = "hoje" | "voz" | "semana" | "banco" | "planos";
+type TabKey = "hoje" | "voz" | "dieta" | "semana" | "banco" | "planos";
 
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: "hoje", label: "Hoje", icon: "☀️" },
   { key: "voz", label: "A Voz", icon: "✨" },
+  { key: "dieta", label: "Dieta", icon: "🥗" },
   { key: "semana", label: "Semana", icon: "📅" },
   { key: "banco", label: "Banco", icon: "📚" },
   { key: "planos", label: "Planos", icon: "🎯" },
 ];
+
 
 export const Route = createFileRoute("/")({
   component: App,
