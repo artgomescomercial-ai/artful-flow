@@ -60,6 +60,10 @@ export function WeekTab() {
         <ScoreCard label="Sem café" value={String(coffeeDays)} />
       </div>
 
+      <SleepConstellation days={days} logs={logs} loading={loading} />
+
+
+
       <section className="card-elev p-4 overflow-x-auto">
         {loading ? (
           <div className="py-8 text-center text-sm text-muted-foreground">carregando…</div>
