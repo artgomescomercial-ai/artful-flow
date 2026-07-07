@@ -37,13 +37,15 @@ function App() {
       <main className="mx-auto max-w-2xl px-4 pb-28 pt-6">
         {tab === "hoje" && <TodayTab onOpenVoice={goVoice} />}
         {tab === "voz" && <VoiceTab autoGenerate={autoVoice} />}
+        {tab === "dieta" && <DietTab />}
         {tab === "semana" && <WeekTab />}
         {tab === "banco" && <BankTab />}
         {tab === "planos" && <PlansTab />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto grid max-w-2xl grid-cols-5">
+        <div className="mx-auto grid max-w-2xl grid-cols-6">
+
           {TABS.map((t) => {
             const active = tab === t.key;
             return (
