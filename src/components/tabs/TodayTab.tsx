@@ -9,9 +9,11 @@ type DailyLog = {
   day_reflection: string;
   gratitude: string;
   energy_rating: number | null;
+  sleep_hours: number | null;
   closed: boolean;
   ritual_done: boolean;
 };
+
 
 type Task = { id: string; date: string; text: string; done: boolean };
 
@@ -222,8 +224,12 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
         )}
       </header>
 
+      {/* Sono */}
+      <SleepCard log={log!} onSave={saveClose} />
+
       {/* Ritual */}
       <section className="card-elev p-5 space-y-4">
+
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Ritual matinal</h2>
           {ritualDone && <span className="text-xs text-success">✓ concluído</span>}
@@ -430,6 +436,55 @@ function CloseDay({ log, onSave }: { log: DailyLog; onSave: (f: Partial<DailyLog
     </section>
   );
 }
+
+function SleepCard({ log, onSave }: { log: DailyLog; onSave: (f: Partial<DailyLog>) => Promise<void> }) {
+  const [hours, setHours] = useState<number | null>(log.sleep_hours);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => { setHours(log.sleep_hours); }, [log.sleep_hours]);
+
+  const options = Array.from({ length: 17 }, (_, i) => 4 + i * 0.5); // 4.0 .. 12.0
+
+  async function save(next: number) {
+    setHours(next);
+    setSaving(true);
+    await onSave({ sleep_hours: next });
+    setSaving(false);
+  }
+
+  return (
+    <section className="card-elev p-5 space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">🌙 Sono</h2>
+        {hours != null && (
+          <span className="text-xs text-muted-foreground">
+            {hours.toFixed(1)}h {saving ? "…" : ""}
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">Quantas horas você dormiu na noite passada?</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((h) => {
+          const active = hours === h;
+          return (
+            <button
+              key={h}
+              onClick={() => void save(h)}
+              className={`h-9 min-w-[3rem] rounded-md border px-2 text-xs font-medium transition-colors ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-surface-2 text-foreground/80 hover:border-primary/60"
+              }`}
+            >
+              {h % 1 === 0 ? `${h}h` : `${h}h`}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 
 function formatMS(total: number): string {
   const m = Math.floor(total / 60);
