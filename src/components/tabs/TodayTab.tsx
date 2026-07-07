@@ -224,8 +224,12 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
         )}
       </header>
 
+      {/* Sono */}
+      <SleepCard log={log!} onSave={saveClose} />
+
       {/* Ritual */}
       <section className="card-elev p-5 space-y-4">
+
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Ritual matinal</h2>
           {ritualDone && <span className="text-xs text-success">✓ concluído</span>}
