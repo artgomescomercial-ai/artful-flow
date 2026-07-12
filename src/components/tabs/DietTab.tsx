@@ -109,12 +109,14 @@ function TodayDiet() {
   const [pantry, setPantry] = useState<Pantry[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   const analyze = useServerFn(analyzeFood);
   const suggest = useServerFn(suggestMeal);
+
 
   useEffect(() => {
     void load();
