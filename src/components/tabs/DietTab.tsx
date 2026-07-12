@@ -343,17 +343,34 @@ function TodayDiet() {
 
       {/* Add + list */}
       <section className="card-elev p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Refeições de hoje</h2>
-          <button
-            onClick={() => setShowAdd((s) => !s)}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-          >
-            {showAdd ? "Fechar" : "+ Registrar"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowScanner(true)}
+              className="rounded-md border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-foreground/90 hover:border-primary/60"
+              title="Escanear código de barras"
+            >
+              📷 Escanear
+            </button>
+            <button
+              onClick={() => setShowAdd((s) => !s)}
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+            >
+              {showAdd ? "Fechar" : "+ Registrar"}
+            </button>
+          </div>
         </div>
 
         {showAdd && <AddFoodForm defaultMeal={currentMeal.key} onSubmit={handleAdd} />}
+        {showScanner && (
+          <BarcodeScanner
+            onClose={() => setShowScanner(false)}
+            onLogMeal={handleScanLog}
+            onAddToPantry={handleScanPantry}
+          />
+        )}
+
 
         {logs.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
