@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { todayISO } from "@/lib/date-utils";
 import { analyzeFood, suggestMeal } from "@/lib/diet.functions";
+import { BarcodeScanner, type ScannedProduct } from "@/components/BarcodeScanner";
+
 
 // ---------- Constants ----------
 
