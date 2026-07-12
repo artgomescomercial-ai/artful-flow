@@ -186,6 +186,61 @@ function TodayDiet() {
     setSuggestion(null);
   }
 
+  function inferCategory(p: ScannedProduct): Category {
+    const prot = Number(p.protein_100g ?? 0);
+    const fat = Number(p.fat_100g ?? 0);
+    const carb = Number(p.carb_100g ?? 0);
+    if (prot >= 12 && prot >= fat) return "proteina";
+    if (fat >= 20 && prot < 10) return "gordura";
+    if (carb >= 20 && carb > prot && carb > fat) return "carbo";
+    return "vegetal";
+  }
+
+  async function handleScanLog(p: ScannedProduct, grams: number) {
+    const factor = grams / 100;
+    const kcal = Number(p.kcal_100g ?? 0) * factor;
+    const protein_g = Number(p.protein_100g ?? 0) * factor;
+    const fat_g = Number(p.fat_100g ?? 0) * factor;
+    const carb_g = Number(p.carb_100g ?? 0) * factor;
+    const foodName = [p.name, p.brand].filter(Boolean).join(" • ") || "Produto escaneado";
+    const { data } = await supabase
+      .from("food_log")
+      .insert({
+        date,
+        meal_type: currentMeal.key,
+        food_name: foodName,
+        quantity: grams,
+        unit: "g",
+        kcal,
+        protein_g,
+        fat_g,
+        carb_g,
+        note: p.nutriscore ? `Nutriscore ${p.nutriscore.toUpperCase()}` : null,
+      })
+      .select()
+      .single();
+    if (data) setLogs((l) => [...l, data as FoodLog]);
+    setSuggestion(null);
+  }
+
+  async function handleScanPantry(p: ScannedProduct) {
+    const name = [p.name, p.brand].filter(Boolean).join(" • ") || "Produto escaneado";
+    const { data } = await supabase
+      .from("pantry")
+      .insert({
+        name,
+        category: inferCategory(p),
+        quantity: 1,
+        unit: "un",
+        available: true,
+      })
+      .select()
+      .single();
+    // no local state to update in TodayDiet's pantry list beyond reload
+    if (data) setPantry((xs) => [...xs, data as Pantry]);
+  }
+
+
   async function requestSuggestion() {
     setSuggesting(true);
     setSuggestError(null);
