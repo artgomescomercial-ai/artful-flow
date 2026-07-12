@@ -257,6 +257,63 @@ export type Database = {
         }
         Relationships: []
       }
+      scanned_products: {
+        Row: {
+          barcode: string
+          brand: string | null
+          cached_at: string
+          carb_100g: number | null
+          fat_100g: number | null
+          fiber_100g: number | null
+          id: string
+          image_url: string | null
+          ingredients: string | null
+          kcal_100g: number | null
+          name: string | null
+          nutriscore: string | null
+          protein_100g: number | null
+          raw_data: Json | null
+          serving_g: number | null
+          sodium_100g: number | null
+        }
+        Insert: {
+          barcode: string
+          brand?: string | null
+          cached_at?: string
+          carb_100g?: number | null
+          fat_100g?: number | null
+          fiber_100g?: number | null
+          id?: string
+          image_url?: string | null
+          ingredients?: string | null
+          kcal_100g?: number | null
+          name?: string | null
+          nutriscore?: string | null
+          protein_100g?: number | null
+          raw_data?: Json | null
+          serving_g?: number | null
+          sodium_100g?: number | null
+        }
+        Update: {
+          barcode?: string
+          brand?: string | null
+          cached_at?: string
+          carb_100g?: number | null
+          fat_100g?: number | null
+          fiber_100g?: number | null
+          id?: string
+          image_url?: string | null
+          ingredients?: string | null
+          kcal_100g?: number | null
+          name?: string | null
+          nutriscore?: string | null
+          protein_100g?: number | null
+          raw_data?: Json | null
+          serving_g?: number | null
+          sodium_100g?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

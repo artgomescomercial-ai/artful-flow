@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { todayISO } from "@/lib/date-utils";
 import { analyzeFood, suggestMeal } from "@/lib/diet.functions";
+import { BarcodeScanner, type ScannedProduct } from "@/components/BarcodeScanner";
+
 
 // ---------- Constants ----------
 
@@ -107,12 +109,14 @@ function TodayDiet() {
   const [pantry, setPantry] = useState<Pantry[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
   const [now, setNow] = useState(new Date());
   const analyze = useServerFn(analyzeFood);
   const suggest = useServerFn(suggestMeal);
+
 
   useEffect(() => {
     void load();
@@ -181,6 +185,61 @@ function TodayDiet() {
     setLogs((l) => l.filter((x) => x.id !== id));
     setSuggestion(null);
   }
+
+  function inferCategory(p: ScannedProduct): Category {
+    const prot = Number(p.protein_100g ?? 0);
+    const fat = Number(p.fat_100g ?? 0);
+    const carb = Number(p.carb_100g ?? 0);
+    if (prot >= 12 && prot >= fat) return "proteina";
+    if (fat >= 20 && prot < 10) return "gordura";
+    if (carb >= 20 && carb > prot && carb > fat) return "carbo";
+    return "vegetal";
+  }
+
+  async function handleScanLog(p: ScannedProduct, grams: number) {
+    const factor = grams / 100;
+    const kcal = Number(p.kcal_100g ?? 0) * factor;
+    const protein_g = Number(p.protein_100g ?? 0) * factor;
+    const fat_g = Number(p.fat_100g ?? 0) * factor;
+    const carb_g = Number(p.carb_100g ?? 0) * factor;
+    const foodName = [p.name, p.brand].filter(Boolean).join(" • ") || "Produto escaneado";
+    const { data } = await supabase
+      .from("food_log")
+      .insert({
+        date,
+        meal_type: currentMeal.key,
+        food_name: foodName,
+        quantity: grams,
+        unit: "g",
+        kcal,
+        protein_g,
+        fat_g,
+        carb_g,
+        note: p.nutriscore ? `Nutriscore ${p.nutriscore.toUpperCase()}` : null,
+      })
+      .select()
+      .single();
+    if (data) setLogs((l) => [...l, data as FoodLog]);
+    setSuggestion(null);
+  }
+
+  async function handleScanPantry(p: ScannedProduct) {
+    const name = [p.name, p.brand].filter(Boolean).join(" • ") || "Produto escaneado";
+    const { data } = await supabase
+      .from("pantry")
+      .insert({
+        name,
+        category: inferCategory(p),
+        quantity: 1,
+        unit: "un",
+        available: true,
+      })
+      .select()
+      .single();
+    // no local state to update in TodayDiet's pantry list beyond reload
+    if (data) setPantry((xs) => [...xs, data as Pantry]);
+  }
+
 
   async function requestSuggestion() {
     setSuggesting(true);
@@ -284,17 +343,34 @@ function TodayDiet() {
 
       {/* Add + list */}
       <section className="card-elev p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Refeições de hoje</h2>
-          <button
-            onClick={() => setShowAdd((s) => !s)}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-          >
-            {showAdd ? "Fechar" : "+ Registrar"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowScanner(true)}
+              className="rounded-md border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-foreground/90 hover:border-primary/60"
+              title="Escanear código de barras"
+            >
+              📷 Escanear
+            </button>
+            <button
+              onClick={() => setShowAdd((s) => !s)}
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+            >
+              {showAdd ? "Fechar" : "+ Registrar"}
+            </button>
+          </div>
         </div>
 
         {showAdd && <AddFoodForm defaultMeal={currentMeal.key} onSubmit={handleAdd} />}
+        {showScanner && (
+          <BarcodeScanner
+            onClose={() => setShowScanner(false)}
+            onLogMeal={handleScanLog}
+            onAddToPantry={handleScanPantry}
+          />
+        )}
+
 
         {logs.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">

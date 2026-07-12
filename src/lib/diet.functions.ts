@@ -239,3 +239,80 @@ Sugira a próxima refeição em JSON.`;
       reasoning: String(parsed.reasoning ?? ""),
     };
   });
+
+// ---------- Validate scanned product ----------
+
+const ValidateInput = z.object({
+  name: z.string(),
+  brand: z.string().nullable().optional(),
+  kcal_100g: z.number().nullable().optional(),
+  protein_100g: z.number().nullable().optional(),
+  fat_100g: z.number().nullable().optional(),
+  carb_100g: z.number().nullable().optional(),
+  sodium_100g: z.number().nullable().optional(),
+  fiber_100g: z.number().nullable().optional(),
+  nutriscore: z.string().nullable().optional(),
+  ingredients: z.string().nullable().optional(),
+});
+
+export const validateScannedProduct = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => ValidateInput.parse(data))
+  .handler(async ({ data }) => {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+
+    const system = `Você é a ART Nutri — nutricionista pessoal. ${USER_CONTEXT}
+
+Avalie se o produto escaneado é compatível com esse perfil. Retorne APENAS JSON válido:
+{
+  "verdict": "recomendado" | "moderado" | "evitar",
+  "reason": string,      // até 180 caracteres, direto e prático
+  "how_to_eat": string   // opcional: dica curta de como/quando consumir (ou "" se evitar)
+}`;
+
+    const user = `Produto escaneado:
+- Nome: ${data.name}${data.brand ? ` (${data.brand})` : ""}
+- Nutriscore: ${data.nutriscore ?? "n/d"}
+- Por 100g: ${data.kcal_100g ?? "?"} kcal · P${data.protein_100g ?? "?"}g · G${data.fat_100g ?? "?"}g · C${data.carb_100g ?? "?"}g · Fibra ${data.fiber_100g ?? "?"}g · Sódio ${data.sodium_100g ?? "?"}mg
+- Ingredientes: ${data.ingredients ? data.ingredients.slice(0, 400) : "n/d"}
+
+Avalie compatibilidade em JSON.`;
+
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      if (res.status === 429) throw new Error("Muitas requisições. Aguarde um pouco.");
+      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
+      throw new Error(`Gateway ${res.status}: ${text}`);
+    }
+
+    const json = (await res.json()) as { choices: { message: { content: string } }[] };
+    const raw = json.choices?.[0]?.message?.content?.trim() ?? "{}";
+    const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    let parsed: { verdict?: string; reason?: string; how_to_eat?: string };
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      parsed = {};
+    }
+    const verdict = ["recomendado", "moderado", "evitar"].includes(parsed.verdict ?? "")
+      ? (parsed.verdict as "recomendado" | "moderado" | "evitar")
+      : "moderado";
+    return {
+      verdict,
+      reason: String(parsed.reason ?? ""),
+      how_to_eat: String(parsed.how_to_eat ?? ""),
+    };
+  });
