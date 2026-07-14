@@ -14,6 +14,7 @@ const Input = z.object({
   plansProgress: z.array(
     z.object({ name: z.string(), done: z.number(), total: z.number() }),
   ),
+  funilIdalina: z.string().optional().default("—"),
   weeklySummary: z
     .object({
       avgHabitsPerDay: z.number(),
