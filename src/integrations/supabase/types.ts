@@ -77,26 +77,68 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_rollover_log: {
+        Row: {
+          date: string
+          executed_at: string
+          id: string
+        }
+        Insert: {
+          date: string
+          executed_at?: string
+          id?: string
+        }
+        Update: {
+          date?: string
+          executed_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       daily_tasks: {
         Row: {
+          categoria: string | null
           created_at: string
           date: string
           done: boolean
+          estimativa_min: number | null
           id: string
+          original_date: string | null
+          prioridade: string
+          rolled_over: boolean
+          rollover_count: number
+          status: string
+          suggested_by_art: boolean
           text: string
         }
         Insert: {
+          categoria?: string | null
           created_at?: string
           date: string
           done?: boolean
+          estimativa_min?: number | null
           id?: string
+          original_date?: string | null
+          prioridade?: string
+          rolled_over?: boolean
+          rollover_count?: number
+          status?: string
+          suggested_by_art?: boolean
           text: string
         }
         Update: {
+          categoria?: string | null
           created_at?: string
           date?: string
           done?: boolean
+          estimativa_min?: number | null
           id?: string
+          original_date?: string | null
+          prioridade?: string
+          rolled_over?: boolean
+          rollover_count?: number
+          status?: string
+          suggested_by_art?: boolean
           text?: string
         }
         Relationships: []

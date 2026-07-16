@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
 import { HABITS, type HabitKey } from "@/lib/habits";
 import { todayISO, formatLongPT, addDays, isoDate } from "@/lib/date-utils";
+import { suggestTasks, type ArtSuggestion } from "@/lib/task-suggestion.functions";
 
 type DailyLog = {
   date: string;
@@ -14,8 +16,31 @@ type DailyLog = {
   ritual_done: boolean;
 };
 
+type Task = {
+  id: string;
+  date: string;
+  text: string;
+  done: boolean;
+  rolled_over?: boolean;
+  original_date?: string | null;
+  rollover_count?: number;
+  status?: string;
+  categoria?: string | null;
+  estimativa_min?: number | null;
+  prioridade?: string;
+  suggested_by_art?: boolean;
+};
 
-type Task = { id: string; date: string; text: string; done: boolean };
+const CAT_STYLES: Record<string, { label: string; bg: string; fg: string }> = {
+  mr:         { label: "MR",         bg: "#3266ad33", fg: "#8AB4FF" },
+  tech:       { label: "Tech",       bg: "#7F77DD33", fg: "#B7B0FF" },
+  cliente:    { label: "Cliente",    bg: "#BA751733", fg: "#F4C27A" },
+  habito:     { label: "Hábito",     bg: "#1D9E7533", fg: "#7BE0BA" },
+  pessoal:    { label: "Pessoal",    bg: "#6b728033", fg: "#C7CBD3" },
+  financeiro: { label: "Financeiro", bg: "#EA761A33", fg: "#FFB77A" },
+};
+
+const WEEKDAYS_PT = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
 
 export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   const date = todayISO();
@@ -24,6 +49,8 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [coffeeStreak, setCoffeeStreak] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [rolloverBanner, setRolloverBanner] = useState<{ count: number; highlight: boolean } | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
 
   const [ritualMode, setRitualMode] = useState<"none" | "timer" | "text">("none");
   const [duration, setDuration] = useState(10);
@@ -34,7 +61,75 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   const [newTask, setNewTask] = useState("");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => { void load(); /* eslint-disable-next-line */ }, []);
+  // ART suggestion state
+  const suggestTasksFn = useServerFn(suggestTasks);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<ArtSuggestion | null>(null);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [addedIdx, setAddedIdx] = useState<Set<number>>(new Set());
+
+  useEffect(() => { void bootstrap(); /* eslint-disable-next-line */ }, []);
+
+  useEffect(() => {
+    if (!rolloverBanner) return;
+    const t = setTimeout(() => setRolloverBanner(null), 8000);
+    return () => clearTimeout(t);
+  }, [rolloverBanner]);
+
+  async function bootstrap() {
+    await runDailyRollover();
+    await load();
+  }
+
+  async function runDailyRollover() {
+    const yesterday = isoDate(addDays(new Date(), -1));
+    const { data: already } = await supabase
+      .from("daily_rollover_log")
+      .select("date")
+      .eq("date", date)
+      .maybeSingle();
+    if (already) return;
+
+    const { data: yTasks } = await supabase
+      .from("daily_tasks")
+      .select("*")
+      .eq("date", yesterday);
+    const list = (yTasks as Task[] | null) ?? [];
+
+    const pendentes = list.filter(
+      (t) => !t.done && t.status !== "descartada" && t.status !== "expirada" && (t.rollover_count ?? 0) < 7,
+    );
+    const expiradas = list.filter(
+      (t) => !t.done && t.status !== "descartada" && t.status !== "expirada" && (t.rollover_count ?? 0) >= 7,
+    );
+
+    if (expiradas.length) {
+      await supabase
+        .from("daily_tasks")
+        .update({ status: "expirada" })
+        .in("id", expiradas.map((t) => t.id));
+    }
+
+    if (pendentes.length) {
+      const rows = pendentes.map((t) => ({
+        date,
+        text: t.text,
+        done: false,
+        rolled_over: true,
+        original_date: t.original_date ?? yesterday,
+        rollover_count: (t.rollover_count ?? 0) + 1,
+        status: "ativa",
+        categoria: t.categoria ?? null,
+        estimativa_min: t.estimativa_min ?? null,
+        prioridade: t.prioridade ?? "media",
+        suggested_by_art: t.suggested_by_art ?? false,
+      }));
+      await supabase.from("daily_tasks").insert(rows);
+      setRolloverBanner({ count: pendentes.length, highlight: false });
+    }
+
+    await supabase.from("daily_rollover_log").insert({ date });
+  }
 
   async function load() {
     setLoading(true);
@@ -67,7 +162,6 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   }
 
   async function computeCoffeeStreak() {
-    // Fetch last 90 habit_logs for sem_cafe
     const from = isoDate(addDays(new Date(), -90));
     const { data } = await supabase
       .from("habit_logs")
@@ -155,7 +249,7 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
       play(880, 0, 0.4);
       play(660, 0.5, 0.4);
       play(880, 1.0, 0.6);
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   async function markRitualFromTimer() {
@@ -198,9 +292,108 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
     setLog((l) => (l ? { ...l, ...fields } : l));
   }
 
+  async function discardAllRollover() {
+    const rolled = tasks.filter((t) => t.rolled_over && !t.done && t.status === "ativa");
+    if (!rolled.length) return;
+    await supabase
+      .from("daily_tasks")
+      .update({ status: "descartada" })
+      .in("id", rolled.map((t) => t.id));
+    setTasks((ts) => ts.map((t) => (rolled.find((r) => r.id === t.id) ? { ...t, status: "descartada" } : t)));
+    setRolloverBanner(null);
+  }
+
+  async function generateSuggestion() {
+    setSuggesting(true);
+    setSuggestError(null);
+    setAddedIdx(new Set());
+    try {
+      // Load context: plans, last ART message
+      const [planItemsRes, lastMsgRes] = await Promise.all([
+        supabase.from("plan_items").select("plan_key, done"),
+        supabase
+          .from("alter_ego_messages")
+          .select("message")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      const items = (planItemsRes.data as { plan_key: string; done: boolean }[] | null) ?? [];
+      const bucket = (kwRe: RegExp) => items.filter((i) => kwRe.test(i.plan_key));
+      const mrItems = bucket(/mr|audiovisual/i);
+      const techItems = bucket(/tech/i);
+      const mrDone = mrItems.filter((i) => i.done).length;
+      const techDone = techItems.filter((i) => i.done).length;
+
+      const habitosMarcados = HABITS.filter((h) => habits[h.key]).map((h) => h.label);
+      const pendentes = tasks
+        .filter((t) => t.rolled_over && !t.done && t.status === "ativa")
+        .map((t) => ({
+          text: t.text,
+          rollover_count: t.rollover_count ?? 0,
+          original_date: t.original_date ?? null,
+        }));
+
+      const now = new Date();
+      const result = await suggestTasksFn({
+        data: {
+          dateISO: date,
+          diaDaSemana: WEEKDAYS_PT[now.getDay()],
+          horaAtual: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
+          habitosMarcados,
+          tarefasPendentes: pendentes,
+          etapaIdalina: "—",
+          mrDone,
+          mrTotal: mrItems.length,
+          techDone,
+          techTotal: techItems.length,
+          ultimaMensagemART: lastMsgRes.data?.message ?? "",
+        },
+      });
+      setSuggestion(result);
+    } catch (e) {
+      setSuggestError(e instanceof Error ? e.message : "Erro ao gerar sugestões.");
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  async function addSuggestionTask(idx: number) {
+    if (!suggestion) return;
+    const s = suggestion.tarefas[idx];
+    if (!s) return;
+    const { data } = await supabase
+      .from("daily_tasks")
+      .insert({
+        date,
+        text: s.texto,
+        categoria: s.categoria,
+        prioridade: s.prioridade,
+        estimativa_min: Number(s.estimativa) || null,
+        suggested_by_art: true,
+      })
+      .select()
+      .single();
+    if (data) setTasks((t) => [...t, data as Task]);
+    setAddedIdx((prev) => new Set(prev).add(idx));
+  }
+
+  async function addAllSuggestions() {
+    if (!suggestion) return;
+    for (let i = 0; i < suggestion.tarefas.length; i++) {
+      if (!addedIdx.has(i)) await addSuggestionTask(i);
+    }
+    setSuggestion(null);
+  }
+
   const doneHabits = Object.values(habits).filter(Boolean).length;
   const ritualDone = log?.ritual_done ?? false;
   const showWritingBanner = ritualDone && !editing && writing.trim().length > 0;
+
+  const activeTasks = tasks.filter((t) => t.status !== "descartada" && t.status !== "expirada");
+  const rolledActive = activeTasks.filter((t) => t.rolled_over);
+  const normalActive = activeTasks.filter((t) => !t.rolled_over);
+  const archived = tasks.filter((t) => t.status === "descartada" || t.status === "expirada");
 
   if (loading) return <div className="py-16 text-center text-muted-foreground">Carregando…</div>;
 
@@ -229,7 +422,6 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
 
       {/* Ritual */}
       <section className="card-elev p-5 space-y-4">
-
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Ritual matinal</h2>
           {ritualDone && <span className="text-xs text-success">✓ concluído</span>}
@@ -319,34 +511,169 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
           </div>
         )}
 
-        {/* Task list appears once ritual concluded or writing exists */}
-        {(ritualDone || tasks.length > 0) && (
-          <div className="border-t border-border pt-4 space-y-2">
+        {/* Task list */}
+        {(ritualDone || tasks.length > 0 || rolledActive.length > 0) && (
+          <div className="border-t border-border pt-4 space-y-3">
             <div className="text-sm font-medium">Tarefas do dia</div>
-            <ul className="space-y-1">
-              {tasks.map((t) => (
-                <li key={t.id} className="flex items-center gap-2 group">
+
+            {rolloverBanner && rolledActive.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs">
+                <span>↩ {rolloverBanner.count} tarefa{rolloverBanner.count > 1 ? "s" : ""} transferida{rolloverBanner.count > 1 ? "s" : ""} de ontem</span>
+                <div className="flex gap-2">
                   <button
-                    onClick={() => toggleTask(t)}
-                    className={`h-5 w-5 rounded border flex items-center justify-center text-xs ${t.done ? "bg-success/20 border-success text-success" : "border-border"}`}
+                    onClick={() => { setRolloverBanner((b) => (b ? { ...b, highlight: true } : b)); setTimeout(() => setRolloverBanner(null), 4000); }}
+                    className="rounded-md border border-border bg-surface-2 px-2 py-1 hover:border-primary"
                   >
-                    {t.done ? "✓" : ""}
+                    Revisar
                   </button>
-                  <span className={`flex-1 text-sm ${t.done ? "line-through text-muted-foreground" : ""}`}>{t.text}</span>
-                  <button onClick={() => removeTask(t)} className="opacity-0 group-hover:opacity-100 text-xs text-muted-foreground hover:text-destructive">×</button>
-                </li>
-              ))}
-            </ul>
-            <div className="flex gap-2 pt-1">
+                  <button
+                    onClick={() => void discardAllRollover()}
+                    className="rounded-md border border-border bg-surface-2 px-2 py-1 text-muted-foreground hover:border-destructive hover:text-destructive"
+                  >
+                    Descartar todas
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Add + suggest */}
+            <div className="flex gap-2">
               <input
                 value={newTask}
                 onChange={(e) => setNewTask(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") void addTask(); }}
-                placeholder="Adicionar tarefa..."
+                placeholder="+ Adicionar tarefa..."
                 className="flex-1 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-sm outline-none focus:border-primary"
               />
               <button onClick={addTask} className="rounded-md bg-primary px-3 text-sm text-primary-foreground">+</button>
             </div>
+            <button
+              onClick={() => void generateSuggestion()}
+              disabled={suggesting}
+              className="w-full rounded-md py-2 text-xs font-medium text-white shadow-md transition-all disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, #3266ad 0%, #7F77DD 100%)",
+                boxShadow: "0 0 18px -6px #7F77DD88",
+              }}
+            >
+              {suggesting ? "✦ ART pensando…" : "✦ ART sugere o dia"}
+            </button>
+            {suggestError && (
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{suggestError}</div>
+            )}
+
+            {/* Suggestion card */}
+            {suggestion && (
+              <div
+                className="rounded-lg border p-4 space-y-3"
+                style={{
+                  borderColor: "#7F77DD55",
+                  background: "linear-gradient(135deg, #0e1628 0%, #141d35 100%)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ background: "#7F77DD22", color: "#B7B0FF" }}>
+                    ✦ Sugerido pelo ART
+                  </span>
+                  <button onClick={() => { setSuggestion(null); setAddedIdx(new Set()); }} className="text-xs text-muted-foreground hover:text-foreground">
+                    Ignorar sugestão
+                  </button>
+                </div>
+                <blockquote className="text-sm italic text-foreground/90 border-l-2 border-primary/50 pl-3">
+                  "{suggestion.saudacao}"
+                </blockquote>
+                <div className="rounded-md bg-primary/10 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">Foco do dia · </span>
+                  <span className="font-medium text-foreground">{suggestion.foco_do_dia}</span>
+                </div>
+                <ul className="space-y-2">
+                  {suggestion.tarefas.map((t, i) => {
+                    const cat = CAT_STYLES[t.categoria] ?? CAT_STYLES.pessoal;
+                    const added = addedIdx.has(i);
+                    return (
+                      <li key={i} className="flex items-start gap-2 rounded-md border border-border bg-surface-2/60 p-2">
+                        <div className="flex-1 space-y-1">
+                          <div className="text-sm">{t.texto}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span className="rounded px-1.5 py-0.5 font-medium" style={{ background: cat.bg, color: cat.fg }}>
+                              {cat.label}
+                            </span>
+                            <span className="text-muted-foreground">~{t.estimativa} min · prioridade {t.prioridade}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => void addSuggestionTask(i)}
+                          disabled={added}
+                          className="rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground disabled:opacity-50"
+                        >
+                          {added ? "✓" : "+"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button
+                  onClick={() => void addAllSuggestions()}
+                  className="w-full rounded-md border border-primary/50 bg-primary/20 py-2 text-xs font-medium text-primary hover:bg-primary/30"
+                >
+                  Adicionar todas
+                </button>
+              </div>
+            )}
+
+            {/* Rolled over first */}
+            {rolledActive.length > 0 && (
+              <ul className="space-y-1">
+                {rolledActive.map((t) => (
+                  <TaskItem
+                    key={t.id}
+                    t={t}
+                    highlight={rolloverBanner?.highlight ?? false}
+                    onToggle={() => toggleTask(t)}
+                    onRemove={() => removeTask(t)}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {/* Normal tasks */}
+            {normalActive.length > 0 && (
+              <ul className="space-y-1">
+                {normalActive.map((t) => (
+                  <TaskItem
+                    key={t.id}
+                    t={t}
+                    onToggle={() => toggleTask(t)}
+                    onRemove={() => removeTask(t)}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {/* Archived */}
+            {archived.length > 0 && (
+              <div className="pt-2">
+                <button
+                  onClick={() => setShowArchived((s) => !s)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {showArchived ? "▾" : "▸"} Arquivadas ({archived.length})
+                </button>
+                {showArchived && (
+                  <ul className="mt-2 space-y-1 opacity-70">
+                    {archived.map((t) => (
+                      <li key={t.id} className="flex items-center gap-2 text-xs">
+                        <span className="text-muted-foreground">
+                          {t.status === "expirada" ? "⌛" : "🗑️"}
+                        </span>
+                        <span className="line-through text-muted-foreground flex-1">{t.text}</span>
+                        <button onClick={() => removeTask(t)} className="text-muted-foreground hover:text-destructive">×</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -376,9 +703,63 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
         </div>
       </section>
 
-      {/* Close day */}
       <CloseDay log={log!} onSave={saveClose} />
     </div>
+  );
+}
+
+function TaskItem({
+  t, onToggle, onRemove, highlight = false,
+}: {
+  t: Task;
+  onToggle: () => void;
+  onRemove: () => void;
+  highlight?: boolean;
+}) {
+  const cat = t.categoria ? CAT_STYLES[t.categoria] : null;
+  const rollLabel = t.rolled_over
+    ? (t.rollover_count && t.rollover_count > 1 ? `↩ ${t.rollover_count}x` : "↩ ontem")
+    : null;
+  const tooltip = t.rolled_over && t.original_date
+    ? `Transferida automaticamente de ${t.original_date}`
+    : undefined;
+
+  return (
+    <li
+      className={`flex items-center gap-2 group rounded-md px-1 py-0.5 ${
+        highlight && t.rolled_over ? "border border-primary/60 bg-primary/5" : ""
+      }`}
+    >
+      <button
+        onClick={onToggle}
+        className={`h-5 w-5 rounded border flex items-center justify-center text-xs ${
+          t.done ? "bg-success/20 border-success text-success" : "border-border"
+        }`}
+      >
+        {t.done ? "✓" : ""}
+      </button>
+      <div className="flex-1 min-w-0">
+        <div className={`text-sm ${t.done ? "line-through text-muted-foreground" : ""} ${t.rolled_over ? "italic" : ""}`}>
+          {t.rolled_over && <span className="mr-1">↩</span>}
+          {t.text}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+          {rollLabel && (
+            <span title={tooltip} className="rounded bg-primary/15 px-1 py-0.5 text-primary">
+              {rollLabel}
+            </span>
+          )}
+          {cat && (
+            <span className="rounded px-1.5 py-0.5 font-medium" style={{ background: cat.bg, color: cat.fg }}>
+              {cat.label}
+            </span>
+          )}
+          {t.estimativa_min ? <span>~{t.estimativa_min}min</span> : null}
+          {t.suggested_by_art && <span className="text-[#B7B0FF]">✦</span>}
+        </div>
+      </div>
+      <button onClick={onRemove} className="opacity-0 group-hover:opacity-100 text-xs text-muted-foreground hover:text-destructive">×</button>
+    </li>
   );
 }
 
@@ -443,7 +824,7 @@ function SleepCard({ log, onSave }: { log: DailyLog; onSave: (f: Partial<DailyLo
 
   useEffect(() => { setHours(log.sleep_hours); }, [log.sleep_hours]);
 
-  const options = Array.from({ length: 17 }, (_, i) => 4 + i * 0.5); // 4.0 .. 12.0
+  const options = Array.from({ length: 17 }, (_, i) => 4 + i * 0.5);
 
   async function save(next: number) {
     setHours(next);
@@ -476,7 +857,7 @@ function SleepCard({ log, onSave }: { log: DailyLog; onSave: (f: Partial<DailyLo
                   : "border-border bg-surface-2 text-foreground/80 hover:border-primary/60"
               }`}
             >
-              {h % 1 === 0 ? `${h}h` : `${h}h`}
+              {h}h
             </button>
           );
         })}
@@ -484,7 +865,6 @@ function SleepCard({ log, onSave }: { log: DailyLog; onSave: (f: Partial<DailyLo
     </section>
   );
 }
-
 
 function formatMS(total: number): string {
   const m = Math.floor(total / 60);
