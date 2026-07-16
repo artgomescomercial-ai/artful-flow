@@ -16,6 +16,7 @@ export function WeekTab() {
   const [grid, setGrid] = useState<Map<string, boolean>>(new Map());
   const [logs, setLogs] = useState<Map<string, DayLog>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
 
   useEffect(() => { void load(); }, []);
 
