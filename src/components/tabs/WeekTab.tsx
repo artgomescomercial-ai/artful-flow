@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { HABITS } from "@/lib/habits";
 import { startOfWeek, addDays, isoDate, todayISO } from "@/lib/date-utils";
+import { DayEditor } from "@/components/DayEditor";
 
 const DAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
@@ -15,6 +16,7 @@ export function WeekTab() {
   const [grid, setGrid] = useState<Map<string, boolean>>(new Map());
   const [logs, setLogs] = useState<Map<string, DayLog>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
 
   useEffect(() => { void load(); }, []);
 
@@ -73,11 +75,18 @@ export function WeekTab() {
               <tr>
                 <th className="text-left font-normal text-muted-foreground pb-2 pr-2">Hábito</th>
                 {days.map((d, i) => {
-                  const isToday = isoDate(d) === today;
+                  const iso = isoDate(d);
+                  const isToday = iso === today;
                   return (
-                    <th key={i} className={`pb-2 text-center font-normal ${isToday ? "text-primary" : "text-muted-foreground"}`}>
-                      <div>{DAY_LABELS[i]}</div>
-                      <div className="text-[10px]">{d.getDate()}</div>
+                    <th key={i} className="pb-2 text-center font-normal">
+                      <button
+                        onClick={() => setEditingDate(iso)}
+                        className={`w-full rounded-md py-1 hover:bg-surface-2 transition-colors ${isToday ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                        title="Editar este dia"
+                      >
+                        <div>{DAY_LABELS[i]}</div>
+                        <div className="text-[10px]">{d.getDate()}</div>
+                      </button>
                     </th>
                   );
                 })}
@@ -101,7 +110,13 @@ export function WeekTab() {
                     if (isToday) cls += " ring-1 ring-primary";
                     return (
                       <td key={i} className="p-0.5">
-                        <div className={`h-8 rounded flex items-center justify-center ${cls}`}>{content}</div>
+                        <button
+                          onClick={() => setEditingDate(isoDate(d))}
+                          className={`h-8 w-full rounded flex items-center justify-center hover:opacity-80 transition-opacity ${cls}`}
+                          title="Editar este dia"
+                        >
+                          {content}
+                        </button>
                       </td>
                     );
                   })}
@@ -111,6 +126,17 @@ export function WeekTab() {
           </table>
         )}
       </section>
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        Toque em qualquer dia para revisar ou ajustar
+      </p>
+
+      {editingDate && (
+        <DayEditor
+          date={editingDate}
+          onClose={() => { setEditingDate(null); void load(); }}
+        />
+      )}
     </div>
   );
 }
