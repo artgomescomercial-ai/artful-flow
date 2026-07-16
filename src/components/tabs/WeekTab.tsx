@@ -75,11 +75,18 @@ export function WeekTab() {
               <tr>
                 <th className="text-left font-normal text-muted-foreground pb-2 pr-2">Hábito</th>
                 {days.map((d, i) => {
-                  const isToday = isoDate(d) === today;
+                  const iso = isoDate(d);
+                  const isToday = iso === today;
                   return (
-                    <th key={i} className={`pb-2 text-center font-normal ${isToday ? "text-primary" : "text-muted-foreground"}`}>
-                      <div>{DAY_LABELS[i]}</div>
-                      <div className="text-[10px]">{d.getDate()}</div>
+                    <th key={i} className="pb-2 text-center font-normal">
+                      <button
+                        onClick={() => setEditingDate(iso)}
+                        className={`w-full rounded-md py-1 hover:bg-surface-2 transition-colors ${isToday ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                        title="Editar este dia"
+                      >
+                        <div>{DAY_LABELS[i]}</div>
+                        <div className="text-[10px]">{d.getDate()}</div>
+                      </button>
                     </th>
                   );
                 })}
