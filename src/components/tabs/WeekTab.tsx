@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { HABITS } from "@/lib/habits";
 import { startOfWeek, addDays, isoDate, todayISO } from "@/lib/date-utils";
+import { DayEditor } from "@/components/DayEditor";
 
 const DAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
