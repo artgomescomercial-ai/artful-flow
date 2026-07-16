@@ -110,7 +110,13 @@ export function WeekTab() {
                     if (isToday) cls += " ring-1 ring-primary";
                     return (
                       <td key={i} className="p-0.5">
-                        <div className={`h-8 rounded flex items-center justify-center ${cls}`}>{content}</div>
+                        <button
+                          onClick={() => setEditingDate(isoDate(d))}
+                          className={`h-8 w-full rounded flex items-center justify-center hover:opacity-80 transition-opacity ${cls}`}
+                          title="Editar este dia"
+                        >
+                          {content}
+                        </button>
                       </td>
                     );
                   })}
@@ -120,6 +126,17 @@ export function WeekTab() {
           </table>
         )}
       </section>
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        Toque em qualquer dia para revisar ou ajustar
+      </p>
+
+      {editingDate && (
+        <DayEditor
+          date={editingDate}
+          onClose={() => { setEditingDate(null); void load(); }}
+        />
+      )}
     </div>
   );
 }
