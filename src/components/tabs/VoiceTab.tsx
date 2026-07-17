@@ -163,7 +163,30 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">A Voz</h1>
 
+      <div className="flex gap-2 rounded-xl border border-border bg-surface/50 p-1">
+        <button
+          onClick={() => setSubTab("mensagem")}
+          className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            subTab === "mensagem" ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          ✦ Mensagem do dia
+        </button>
+        <button
+          onClick={() => setSubTab("chat")}
+          className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+            subTab === "chat" ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          💬 Conversar com ART
+        </button>
+      </div>
+
+      {subTab === "chat" ? (
+        <ArtChat />
+      ) : (
       <section
+
         className="relative overflow-hidden rounded-2xl border p-6"
         style={{
           background: "linear-gradient(160deg, #0e1628 0%, #141d35 100%)",
