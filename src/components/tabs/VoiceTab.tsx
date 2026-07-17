@@ -279,6 +279,8 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
           )}
         </div>
       </section>
+      )}
+
     </div>
   );
 }
