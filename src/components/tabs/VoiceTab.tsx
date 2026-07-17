@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { generateAlterEgo } from "@/lib/alter-ego.functions";
 import { HABITS } from "@/lib/habits";
 import { todayISO, addDays, isoDate } from "@/lib/date-utils";
+import { ArtChat } from "./ArtChat";
+
 
 type Msg = { id: string; date: string; message: string; created_at: string };
 
