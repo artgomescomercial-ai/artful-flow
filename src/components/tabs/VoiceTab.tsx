@@ -18,11 +18,13 @@ function partOfDay(): "manhã" | "tarde" | "noite" {
 
 export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
   const date = todayISO();
+  const [subTab, setSubTab] = useState<"mensagem" | "chat">("mensagem");
   const [msg, setMsg] = useState<Msg | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const call = useServerFn(generateAlterEgo);
+
 
   useEffect(() => {
     void (async () => {
