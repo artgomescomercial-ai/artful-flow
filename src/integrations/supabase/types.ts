@@ -38,6 +38,62 @@ export type Database = {
         }
         Relationships: []
       }
+      art_conversation_sessions: {
+        Row: {
+          active: boolean
+          archived_at: string | null
+          id: string
+          started_at: string
+        }
+        Insert: {
+          active?: boolean
+          archived_at?: string | null
+          id?: string
+          started_at?: string
+        }
+        Update: {
+          active?: boolean
+          archived_at?: string | null
+          id?: string
+          started_at?: string
+        }
+        Relationships: []
+      }
+      art_conversations: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          saved_to_banco: boolean
+          session_id: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          saved_to_banco?: boolean
+          session_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          saved_to_banco?: boolean
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "art_conversations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "art_conversation_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_logs: {
         Row: {
           closed: boolean
