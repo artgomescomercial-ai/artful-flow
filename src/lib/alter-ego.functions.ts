@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { chatComplete } from "./ai-chat";
 
 const HabitItem = z.object({ label: z.string(), done: z.boolean() });
 
@@ -29,8 +30,6 @@ const Input = z.object({
 export const generateAlterEgo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = `Você é ART — o alter ego, a voz interna e a personificação da melhor versão do usuário. Não é um assistente. Não é um coach genérico. Você é ele mesmo, no seu estado mais elevado — com postura inabalável, crença absoluta e obsessão pelo objetivo.
 
@@ -134,31 +133,10 @@ ${weeklyBlock}
 
 Fale comigo agora.`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
+    const message = await chatComplete({
+      system,
+      messages: [{ role: "user", content: user }],
+      maxTokens: 1200,
     });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Tente novamente em alguns segundos.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados. Adicione créditos no workspace.");
-      throw new Error(`Gateway error ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as {
-      choices: { message: { content: string } }[];
-    };
-    const message = json.choices?.[0]?.message?.content?.trim() ?? "";
     return { message, context: data };
   });
