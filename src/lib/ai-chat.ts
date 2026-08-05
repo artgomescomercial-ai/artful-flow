@@ -16,10 +16,8 @@ export const FALLBACK_MODEL = "google/gemini-3.6-flash";
 
 function friendlyError(status: number, provider: string, text: string): Error {
   if (status === 429) return new Error("Muitas requisições. Tente novamente em alguns segundos.");
-  if (status === 402 || status === 400 /* credit/billing on anthropic */)
-    if (status === 402) return new Error("Créditos de IA esgotados.");
-  if (status === 401 || status === 403)
-    return new Error(`Chave de API inválida (${provider}).`);
+  if (status === 402) return new Error("Créditos de IA esgotados.");
+  if (status === 401 || status === 403) return new Error(`Chave de API inválida (${provider}).`);
   return new Error(`${provider} error ${status}: ${text.slice(0, 300)}`);
 }
 
