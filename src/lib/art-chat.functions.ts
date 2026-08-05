@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ART_SYSTEM_PROMPT, ART_CHAT_ADDENDUM } from "./art-persona";
+import { chatComplete } from "./ai-chat";
 
 const Msg = z.object({
   role: z.enum(["user", "assistant"]),
@@ -43,19 +44,13 @@ function buildContextBlock(c: z.infer<typeof Ctx>) {
 export const chatWithArt = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-
     const systemBase =
       ART_SYSTEM_PROMPT +
       ART_CHAT_ADDENDUM +
       buildContextBlock(data.context) +
       (data.extraSystem ? `\n\n${data.extraSystem}` : "");
 
-    const messages: { role: string; content: string }[] = [
-      { role: "system", content: systemBase },
-      ...data.history,
-    ];
+    const messages: { role: "user" | "assistant"; content: string }[] = [...data.history];
 
     if (data.opening && !data.userMessage) {
       messages.push({
@@ -69,28 +64,12 @@ export const chatWithArt = createServerFn({ method: "POST" })
       throw new Error("Mensagem vazia.");
     }
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3.5-flash",
-        messages,
-      }),
-    });
+    const raw = await chatComplete({ system: systemBase, messages, maxTokens: 1200 });
 
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Tente novamente em alguns segundos.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados. Adicione créditos no workspace.");
-      throw new Error(`Gateway error ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as { choices: { message: { content: string } }[] };
-    const raw = json.choices?.[0]?.message?.content?.trim() ?? "";
 
     // Extract SUGGEST_TASK marker
     let suggestedTask: { title: string; date: string } | null = null;
-    const cleaned = raw.replace(/\[\[SUGGEST_TASK\|([^|\]]+)\|([^\]]+)\]\]/g, (_, title, date) => {
+    const cleaned = raw.replace(/\[\[SUGGEST_TASK\|([^|\]]+)\|([^\]]+)\]\]/g, (_: string, title: string, date: string) => {
       suggestedTask = { title: String(title).trim(), date: String(date).trim() };
       return "";
     }).trim();

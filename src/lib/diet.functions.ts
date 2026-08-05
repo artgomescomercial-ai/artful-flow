@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { chatComplete } from "./ai-chat";
 
 const USER_CONTEXT = `Contexto fixo do usuário (Art, 53kg, 1,68m, metabolismo acelerado):
 - Meta: 3.000 kcal/dia | 185g proteína | 115g gordura | 290g carboidrato baixo IG
@@ -21,8 +22,6 @@ const AnalyzeInput = z.object({
 export const analyzeFood = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => AnalyzeInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = `Você é um nutricionista. Retorne SEMPRE apenas JSON válido, sem markdown, sem texto extra. Estime valores nutricionais realistas de acordo com a quantidade informada.`;
 
@@ -37,28 +36,12 @@ Retorne APENAS um JSON no formato exato:
 
 "note" é curto (máx. 80 caracteres) — pode alertar se o alimento for problemático para o perfil (pré-diabético/LDL alto), ou destacar um benefício. Se estiver tudo ok, deixe string vazia.`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const raw = await chatComplete({
+      system,
+      messages: [{ role: "user", content: user }],
+      json: true,
+      maxTokens: 1200,
     });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Aguarde um pouco.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
-      throw new Error(`Gateway ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as { choices: { message: { content: string } }[] };
-    const raw = json.choices?.[0]?.message?.content?.trim() ?? "{}";
     const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     let parsed: {
       kcal?: number;
@@ -123,8 +106,6 @@ const SuggestInput = z.object({
 export const suggestMeal = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SuggestInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = `Você é um nutricionista especializado em ganho de massa com alimentação natural para pessoas pré-diabéticas com colesterol alterado.
 
@@ -190,28 +171,12 @@ ${pantryText}
 
 Sugira a próxima refeição em JSON.`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const raw = await chatComplete({
+      system,
+      messages: [{ role: "user", content: user }],
+      json: true,
+      maxTokens: 1200,
     });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Aguarde um pouco.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
-      throw new Error(`Gateway ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as { choices: { message: { content: string } }[] };
-    const raw = json.choices?.[0]?.message?.content?.trim() ?? "{}";
     const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     let parsed: {
       name?: string;
@@ -258,8 +223,6 @@ const ValidateInput = z.object({
 export const validateScannedProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ValidateInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = `Você é a ART Nutri — nutricionista pessoal. ${USER_CONTEXT}
 
@@ -278,28 +241,12 @@ Avalie se o produto escaneado é compatível com esse perfil. Retorne APENAS JSO
 
 Avalie compatibilidade em JSON.`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const raw = await chatComplete({
+      system,
+      messages: [{ role: "user", content: user }],
+      json: true,
+      maxTokens: 1200,
     });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Aguarde um pouco.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados.");
-      throw new Error(`Gateway ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as { choices: { message: { content: string } }[] };
-    const raw = json.choices?.[0]?.message?.content?.trim() ?? "{}";
     const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     let parsed: { verdict?: string; reason?: string; how_to_eat?: string };
     try {

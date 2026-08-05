@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { chatComplete } from "./ai-chat";
 
 const PendingTask = z.object({
   text: z.string(),
@@ -39,8 +40,6 @@ export type ArtSuggestion = z.infer<typeof SuggestionSchema>;
 export const suggestTasks = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }): Promise<ArtSuggestion> => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
     const system = `Você é ART — o alter ego e guia interno do usuário. Sua função aqui é específica: montar uma lista de tarefas concretas e priorizadas para o dia de hoje, baseada em tudo que você sabe sobre a vida, os projetos e o momento do usuário.
 
@@ -96,31 +95,12 @@ Progresso Tech: ${data.techDone}/${data.techTotal}
 
 Gere agora o plano do dia. Retorne APENAS JSON válido.`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: contexto },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const content = await chatComplete({
+      system,
+      messages: [{ role: "user", content: contexto }],
+      json: true,
+      maxTokens: 1500,
     });
-
-    if (!res.ok) {
-      const text = await res.text();
-      if (res.status === 429) throw new Error("Muitas requisições. Tente novamente em alguns segundos.");
-      if (res.status === 402) throw new Error("Créditos de IA esgotados. Adicione créditos no workspace.");
-      throw new Error(`Gateway error ${res.status}: ${text}`);
-    }
-
-    const json = (await res.json()) as { choices: { message: { content: string } }[] };
-    const content = json.choices?.[0]?.message?.content?.trim() ?? "";
     // Remove possible code fences
     const cleaned = content.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     let parsed: unknown;
