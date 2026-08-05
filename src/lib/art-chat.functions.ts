@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ART_SYSTEM_PROMPT, ART_CHAT_ADDENDUM } from "./art-persona";
+import { chatComplete } from "./ai-chat";
 
 const Msg = z.object({
   role: z.enum(["user", "assistant"]),
@@ -68,7 +69,7 @@ export const chatWithArt = createServerFn({ method: "POST" })
 
     // Extract SUGGEST_TASK marker
     let suggestedTask: { title: string; date: string } | null = null;
-    const cleaned = raw.replace(/\[\[SUGGEST_TASK\|([^|\]]+)\|([^\]]+)\]\]/g, (_, title, date) => {
+    const cleaned = raw.replace(/\[\[SUGGEST_TASK\|([^|\]]+)\|([^\]]+)\]\]/g, (_: string, title: string, date: string) => {
       suggestedTask = { title: String(title).trim(), date: String(date).trim() };
       return "";
     }).trim();
