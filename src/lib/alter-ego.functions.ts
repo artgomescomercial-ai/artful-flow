@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { HABITS } from "./habits";
 import { chatComplete } from "./ai-chat";
 
 const HabitItem = z.object({ label: z.string(), done: z.boolean() });
@@ -116,7 +117,7 @@ THIS IS.`;
     const techText = tech ? `${tech.done}/${tech.total}` : "0/0";
 
     const weeklyBlock = data.weeklySummary
-      ? `Últimos 7 dias: média ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}/7 hábitos/dia. Mais consistente: ${data.weeklySummary.mostConsistent}. Menos consistente: ${data.weeklySummary.leastConsistent}. Streak sem café: ${data.weeklySummary.coffeeStreak} dias. Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias.`
+      ? `Últimos 7 dias: média ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}/${HABITS.length} hábitos/dia. Mais consistente: ${data.weeklySummary.mostConsistent}. Menos consistente: ${data.weeklySummary.leastConsistent}. Streak sem café: ${data.weeklySummary.coffeeStreak} dias. Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias.`
       : "";
 
     const escrita = (data.morningWriting || "").slice(0, 400);
