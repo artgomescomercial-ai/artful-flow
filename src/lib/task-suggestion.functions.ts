@@ -49,7 +49,7 @@ Contexto permanente:
 - Projeto principal ativo: MR (Modelo Recorrente) — audiovisual para clientes
 - Cliente em funil: Idalina (escritório de advocacia) — reunião sendo confirmada
 - Trilha tech em andamento: Python + n8n
-- Hábitos diários a sustentar: sono, sem café, treino, ritual, estudo, alimentação, detox, limpo e organizado
+- Hábitos diários a sustentar: sono, treino, ritual, estudo, alimentação, detox, limpo e organizado
 - Princípio: propósito e constância. Cada dia tem que empurrar algo pra frente.
 
 Como você gera as tarefas:

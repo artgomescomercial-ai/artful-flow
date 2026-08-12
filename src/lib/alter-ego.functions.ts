@@ -11,7 +11,6 @@ const Input = z.object({
   habitsDone: z.array(HabitItem),
   habitsPending: z.array(HabitItem),
   ritualDone: z.boolean(),
-  daysWithoutCoffee: z.number(),
   morningWriting: z.string().optional().default(""),
   plansProgress: z.array(
     z.object({ name: z.string(), done: z.number(), total: z.number() }),
@@ -22,7 +21,6 @@ const Input = z.object({
       avgHabitsPerDay: z.number(),
       mostConsistent: z.string(),
       leastConsistent: z.string(),
-      coffeeStreak: z.number(),
       ritualDaysOutOf7: z.number(),
     })
     .nullable(),
@@ -117,7 +115,7 @@ THIS IS.`;
     const techText = tech ? `${tech.done}/${tech.total}` : "0/0";
 
     const weeklyBlock = data.weeklySummary
-      ? `Últimos 7 dias: média ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}/${HABITS.length} hábitos/dia. Mais consistente: ${data.weeklySummary.mostConsistent}. Menos consistente: ${data.weeklySummary.leastConsistent}. Streak sem café: ${data.weeklySummary.coffeeStreak} dias. Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias.`
+      ? `Últimos 7 dias: média ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}/${HABITS.length} hábitos/dia. Mais consistente: ${data.weeklySummary.mostConsistent}. Menos consistente: ${data.weeklySummary.leastConsistent}. Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias.`
       : "";
 
     const escrita = (data.morningWriting || "").slice(0, 400);
@@ -125,7 +123,6 @@ THIS IS.`;
 Hábitos cumpridos (${data.habitsDone.length}/${totalHabits}): ${doneList}
 Hábitos pendentes: ${pendingList}
 Ritual matinal: ${data.ritualDone ? "concluído" : "não feito"}
-Dias sem café: ${data.daysWithoutCoffee}
 ${escrita ? `Escrita de hoje: "${escrita}"` : "Sem escrita hoje"}
 Progresso MR: ${mrText} etapas
 Progresso Tech: ${techText} etapas

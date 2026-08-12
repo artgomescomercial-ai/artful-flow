@@ -47,7 +47,6 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
   const [log, setLog] = useState<DailyLog | null>(null);
   const [habits, setHabits] = useState<Record<string, boolean>>({});
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [coffeeStreak, setCoffeeStreak] = useState(0);
   const [loading, setLoading] = useState(true);
   const [rolloverBanner, setRolloverBanner] = useState<{ count: number; highlight: boolean } | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -157,36 +156,13 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
     });
     setHabits(map);
     setTasks((tasksRes.data as Task[]) ?? []);
-    await computeCoffeeStreak();
     setLoading(false);
-  }
-
-  async function computeCoffeeStreak() {
-    const from = isoDate(addDays(new Date(), -90));
-    const { data } = await supabase
-      .from("habit_logs")
-      .select("date, done")
-      .eq("habit_key", "sem_cafe")
-      .gte("date", from)
-      .order("date", { ascending: false });
-    const set = new Map<string, boolean>();
-    (data ?? []).forEach((r: { date: string; done: boolean }) => set.set(r.date, r.done));
-    let streak = 0;
-    let cursor = new Date();
-    for (let i = 0; i < 90; i++) {
-      const key = isoDate(cursor);
-      if (set.get(key)) streak++;
-      else break;
-      cursor = addDays(cursor, -1);
-    }
-    setCoffeeStreak(streak);
   }
 
   async function toggleHabit(key: HabitKey) {
     const next = !habits[key];
     setHabits((h) => ({ ...h, [key]: next }));
     await supabase.from("habit_logs").upsert({ date, habit_key: key, done: next });
-    if (key === "sem_cafe") await computeCoffeeStreak();
   }
 
   async function saveWriting(markRitual = true) {
@@ -403,7 +379,6 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
       <header className="space-y-3">
         <h1 className="text-2xl font-semibold capitalize">{formatLongPT(new Date())}</h1>
         <div className="flex flex-wrap gap-2">
-          <span className="pill">☕ Sem café: dia {coffeeStreak}</span>
           <span className="pill">✓ {doneHabits}/{HABITS.length} hábitos hoje</span>
         </div>
         {onOpenVoice && (

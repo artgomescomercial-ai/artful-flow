@@ -1,6 +1,5 @@
 export const HABITS = [
   { key: "sono", label: "Sono até 23:30", emoji: "🌙" },
-  { key: "sem_cafe", label: "Sem café", emoji: "☕" },
   { key: "treino", label: "Treino", emoji: "💪" },
   { key: "ritual", label: "Ritual matinal", emoji: "✍️" },
   { key: "estudo", label: "Estudo / Build", emoji: "💻" },
