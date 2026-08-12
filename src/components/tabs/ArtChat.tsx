@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { chatWithArt } from "@/lib/art-chat.functions";
 import { HABITS } from "@/lib/habits";
-import { todayISO, isoDate, addDays } from "@/lib/date-utils";
+import { todayISO } from "@/lib/date-utils";
 
 type Row = {
   id: string;
