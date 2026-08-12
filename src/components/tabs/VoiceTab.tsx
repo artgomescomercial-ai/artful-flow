@@ -53,17 +53,10 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
     setError(null);
     try {
       const from7 = isoDate(addDays(new Date(), -6));
-      const from90 = isoDate(addDays(new Date(), -90));
-      const [habitsRes, logRes, plansRes, coffeeRes, weekHabitsRes, weekLogsRes] = await Promise.all([
+      const [habitsRes, logRes, plansRes, weekHabitsRes, weekLogsRes] = await Promise.all([
         supabase.from("habit_logs").select("*").eq("date", date),
         supabase.from("daily_logs").select("morning_writing, ritual_done").eq("date", date).maybeSingle(),
         supabase.from("plan_items").select("plan_key, done"),
-        supabase
-          .from("habit_logs")
-          .select("date, done")
-          .eq("habit_key", "sem_cafe")
-          .gte("date", from90)
-          .order("date", { ascending: false }),
         supabase.from("habit_logs").select("date, habit_key, done").gte("date", from7),
         supabase.from("daily_logs").select("date, ritual_done").gte("date", from7),
       ]);
@@ -74,17 +67,6 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
       );
       const habitsDone = HABITS.filter((h) => habitsMap.get(h.key)).map((h) => ({ label: h.label, done: true }));
       const habitsPending = HABITS.filter((h) => !habitsMap.get(h.key)).map((h) => ({ label: h.label, done: false }));
-
-      // coffee streak
-      let streak = 0;
-      const coffeeSet = new Map<string, boolean>();
-      (coffeeRes.data ?? []).forEach((r: { date: string; done: boolean }) => coffeeSet.set(r.date, r.done));
-      let cur = new Date();
-      for (let i = 0; i < 90; i++) {
-        if (coffeeSet.get(isoDate(cur))) streak++;
-        else break;
-        cur = addDays(cur, -1);
-      }
 
       // plans
       const plans: Record<string, { done: number; total: number }> = {
@@ -130,7 +112,6 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
           habitsDone,
           habitsPending,
           ritualDone: logRes.data?.ritual_done ?? false,
-          daysWithoutCoffee: streak,
           morningWriting: logRes.data?.morning_writing ?? "",
           plansProgress: [
             { name: "MR / Audiovisual", done: plans.mr?.done ?? 0, total: plans.mr?.total ?? 0 },
@@ -140,7 +121,6 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
             avgHabitsPerDay,
             mostConsistent,
             leastConsistent,
-            coffeeStreak: streak,
             ritualDaysOutOf7,
           },
         },

@@ -97,17 +97,10 @@ export function ArtChat() {
 
   async function buildContext() {
     const date = todayISO();
-    const from90 = isoDate(addDays(new Date(), -90));
-    const [habitsRes, logRes, plansRes, coffeeRes, tasksRes] = await Promise.all([
+    const [habitsRes, logRes, plansRes, tasksRes] = await Promise.all([
       supabase.from("habit_logs").select("habit_key, done").eq("date", date),
       supabase.from("daily_logs").select("morning_writing, ritual_done").eq("date", date).maybeSingle(),
       supabase.from("plan_items").select("plan_key, done"),
-      supabase
-        .from("habit_logs")
-        .select("date, done")
-        .eq("habit_key", "sem_cafe")
-        .gte("date", from90)
-        .order("date", { ascending: false }),
       supabase.from("daily_tasks").select("text, done").eq("date", date),
     ]);
 
@@ -115,16 +108,6 @@ export function ArtChat() {
     (habitsRes.data ?? []).forEach((h) => habitsMap.set(h.habit_key, h.done));
     const habitsDone = HABITS.filter((h) => habitsMap.get(h.key)).map((h) => h.label);
     const habitsPending = HABITS.filter((h) => !habitsMap.get(h.key)).map((h) => h.label);
-
-    let streak = 0;
-    const coffeeSet = new Map<string, boolean>();
-    (coffeeRes.data ?? []).forEach((r) => coffeeSet.set(r.date, r.done));
-    let cur = new Date();
-    for (let i = 0; i < 90; i++) {
-      if (coffeeSet.get(isoDate(cur))) streak++;
-      else break;
-      cur = addDays(cur, -1);
-    }
 
     const plans: Record<string, { done: number; total: number }> = {
       mr: { done: 0, total: 0 },
@@ -144,7 +127,6 @@ export function ArtChat() {
       habitsDone,
       habitsPending,
       ritualDone: logRes.data?.ritual_done ?? false,
-      daysWithoutCoffee: streak,
       morningWriting: logRes.data?.morning_writing ?? "",
       mrProgress: `${plans.mr.done}/${plans.mr.total}`,
       techProgress: `${plans.tech.done}/${plans.tech.total}`,
