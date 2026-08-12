@@ -5,7 +5,7 @@ export const HABITS = [
   { key: "ritual", label: "Ritual matinal", emoji: "✍️" },
   { key: "estudo", label: "Estudo / Build", emoji: "💻" },
   { key: "alimentacao", label: "Alimentação limpa", emoji: "🥗" },
-  { key: "pureza", label: "Pureza", emoji: "🤍" },
+  { key: "detox", label: "DETOX", emoji: "🧬" },
   { key: "limpo_organizado", label: "Limpo e organizado", emoji: "🧹" },
 ] as const;
 
