@@ -15,7 +15,6 @@ const Ctx = z
     habitsDone: z.array(z.string()).default([]),
     habitsPending: z.array(z.string()).default([]),
     ritualDone: z.boolean().default(false),
-    daysWithoutCoffee: z.number().default(0),
     morningWriting: z.string().default(""),
     mrProgress: z.string().default("0/0"),
     techProgress: z.string().default("0/0"),
@@ -38,7 +37,7 @@ function buildContextBlock(c: z.infer<typeof Ctx>) {
   const done = c.habitsDone?.length ? c.habitsDone.join(", ") : "nenhum";
   const pend = c.habitsPending?.length ? c.habitsPending.join(", ") : "nenhum";
   const tasks = c.todayTasks?.length ? c.todayTasks.join(" | ") : "nenhuma registrada";
-  return `\n\n━━━━━━━━━━━━━━━━\nCONTEXTO DO DIA (${c.dateISO ?? "-"} · ${c.partOfDay ?? "-"})\n━━━━━━━━━━━━━━━━\nHábitos feitos: ${done}\nHábitos pendentes: ${pend}\nRitual matinal: ${c.ritualDone ? "sim" : "não"}\nDias sem café: ${c.daysWithoutCoffee ?? 0}\nEscrita: ${(c.morningWriting || "—").slice(0, 300)}\nProgresso MR: ${c.mrProgress}\nProgresso Tech: ${c.techProgress}\nFunil Idalina: ${c.funilIdalina}\nTarefas de hoje: ${tasks}`;
+  return `\n\n━━━━━━━━━━━━━━━━\nCONTEXTO DO DIA (${c.dateISO ?? "-"} · ${c.partOfDay ?? "-"})\n━━━━━━━━━━━━━━━━\nHábitos feitos: ${done}\nHábitos pendentes: ${pend}\nRitual matinal: ${c.ritualDone ? "sim" : "não"}\nEscrita: ${(c.morningWriting || "—").slice(0, 300)}\nProgresso MR: ${c.mrProgress}\nProgresso Tech: ${c.techProgress}\nFunil Idalina: ${c.funilIdalina}\nTarefas de hoje: ${tasks}`;
 }
 
 export const chatWithArt = createServerFn({ method: "POST" })

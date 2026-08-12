@@ -42,13 +42,11 @@ export function WeekTab() {
 
   const totalPossible = 7 * HABITS.length;
   let checks = 0;
-  let coffeeDays = 0;
   for (const d of days) {
     if (d > todayDate) continue;
     for (const h of HABITS) {
       if (grid.get(`${isoDate(d)}|${h.key}`)) checks++;
     }
-    if (grid.get(`${isoDate(d)}|sem_cafe`)) coffeeDays++;
   }
   const pct = Math.round((checks / totalPossible) * 100);
 
@@ -56,10 +54,9 @@ export function WeekTab() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Semana</h1>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <ScoreCard label="Checks" value={String(checks)} />
         <ScoreCard label="% semana" value={`${pct}%`} />
-        <ScoreCard label="Sem café" value={String(coffeeDays)} />
       </div>
 
       <SleepConstellation days={days} logs={logs} loading={loading} />
