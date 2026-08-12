@@ -404,7 +404,7 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
         <h1 className="text-2xl font-semibold capitalize">{formatLongPT(new Date())}</h1>
         <div className="flex flex-wrap gap-2">
           <span className="pill">☕ Sem café: dia {coffeeStreak}</span>
-          <span className="pill">✓ {doneHabits}/7 hábitos hoje</span>
+          <span className="pill">✓ {doneHabits}/{HABITS.length} hábitos hoje</span>
         </div>
         {onOpenVoice && (
           <button
