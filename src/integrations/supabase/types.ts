@@ -333,6 +333,7 @@ export type Database = {
           created_at: string
           done: boolean
           id: string
+          note: string
           order_index: number
           plan_key: string
           text: string
@@ -341,6 +342,7 @@ export type Database = {
           created_at?: string
           done?: boolean
           id?: string
+          note?: string
           order_index: number
           plan_key: string
           text: string
@@ -349,6 +351,7 @@ export type Database = {
           created_at?: string
           done?: boolean
           id?: string
+          note?: string
           order_index?: number
           plan_key?: string
           text?: string
