@@ -14,11 +14,7 @@ const Input = z.object({
   horaAtual: z.string(),
   habitosMarcados: z.array(z.string()),
   tarefasPendentes: z.array(PendingTask),
-  etapaIdalina: z.string().optional().default("—"),
-  mrDone: z.number().default(0),
-  mrTotal: z.number().default(0),
-  techDone: z.number().default(0),
-  techTotal: z.number().default(0),
+  projectsProgress: z.array(z.object({ name: z.string(), done: z.number(), total: z.number() })).default([]),
   ultimaMensagemART: z.string().optional().default(""),
 });
 
@@ -29,7 +25,7 @@ const SuggestionSchema = z.object({
     z.object({
       texto: z.string(),
       prioridade: z.enum(["alta", "media", "baixa"]).default("media"),
-      categoria: z.enum(["mr", "tech", "habito", "cliente", "pessoal", "financeiro"]).default("pessoal"),
+      categoria: z.enum(["crivo", "tech", "afiliado", "edicao", "ceisc", "habito", "pessoal", "financeiro"]).default("pessoal"),
       estimativa: z.union([z.string(), z.number()]).transform((v) => Number(String(v).replace(/[^0-9]/g, "")) || 30),
     }),
   ),
@@ -46,18 +42,20 @@ export const suggestTasks = createServerFn({ method: "POST" })
 Contexto permanente:
 - Trabalho fixo: Ceisc, operador audiovisual, 18:30–22:30 seg-sex e sáb manhã
 - Terça-feira: ajuda os pais na lanchonete (manhã ocupada)
-- Projeto principal ativo: MR (Modelo Recorrente) — audiovisual para clientes
-- Cliente em funil: Idalina (escritório de advocacia) — reunião sendo confirmada
-- Trilha tech em andamento: Python + n8n
+- Projeto principal: Crivo — entrega de sites e sistemas em parceria com a esposa
+- Trilha Tech: DevClub fullstack + Tecnólogo ADS; cada aula fortalece o Crivo
+- Afiliado + Grupo WhatsApp: renda extra em estruturação
+- Edição PJ: contrato audiovisual por pacote, com prazo de 7 dias
+- Ceisc: trabalho fixo e pilar financeiro; objetivo de dominar vMix
 - Hábitos diários a sustentar: sono, treino, ritual, estudo, alimentação, detox, limpo e organizado
 - Princípio: propósito e constância. Cada dia tem que empurrar algo pra frente.
 
 Como você gera as tarefas:
 - Máximo 6 tarefas por dia — mais que isso fragmenta
-- Sempre começa pelas tarefas de maior impacto pro momento atual (MR e Idalina têm prioridade agora)
+- Sempre começa pelas tarefas de maior impacto pro momento atual (Crivo e Trilha Tech têm prioridade)
 - Considera o dia da semana e os blocos disponíveis na rotina
 - Pelo menos 1 tarefa de desenvolvimento (estudo ou build)
-- Pelo menos 1 tarefa voltada ao projeto MR ou cliente
+- Pelo menos 1 tarefa voltada ao Crivo ou à Trilha Tech
 - Se houver tarefa pendente do dia anterior no contexto, prioriza ela ou descarta com justificativa
 - Retorna APENAS JSON, sem texto antes ou depois:
 
@@ -67,7 +65,7 @@ Como você gera as tarefas:
     {
       "texto": "descrição clara e acionável da tarefa",
       "prioridade": "alta" | "media" | "baixa",
-      "categoria": "mr" | "tech" | "habito" | "cliente" | "pessoal" | "financeiro",
+      "categoria": "crivo" | "tech" | "afiliado" | "edicao" | "ceisc" | "habito" | "pessoal" | "financeiro",
       "estimativa": "tempo estimado em minutos"
     }
   ],
@@ -82,15 +80,17 @@ Como você gera as tarefas:
 
     const habitosTxt = data.habitosMarcados.length ? data.habitosMarcados.join(", ") : "nenhum ainda";
 
+    const projetosTxt = data.projectsProgress.length
+      ? data.projectsProgress.map((project) => `${project.name}: ${project.done}/${project.total}`).join(" | ")
+      : "nenhum registrado";
+
     const contexto = `Dia da semana: ${data.diaDaSemana}
 Data: ${data.dateISO}
 Hora atual: ${data.horaAtual}
 Hábitos já marcados hoje: ${habitosTxt}
 Tarefas pendentes de ontem:
 ${pendentesTxt}
-Etapa atual do funil Idalina: ${data.etapaIdalina}
-Progresso MR: ${data.mrDone}/${data.mrTotal}
-Progresso Tech: ${data.techDone}/${data.techTotal}
+Progresso dos projetos ativos: ${projetosTxt}
 Última mensagem do ART: ${data.ultimaMensagemART || "nenhuma ainda"}
 
 Gere agora o plano do dia. Retorne APENAS JSON válido.`;

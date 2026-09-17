@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { chatWithArt } from "@/lib/art-chat.functions";
 import { HABITS } from "@/lib/habits";
 import { todayISO } from "@/lib/date-utils";
+import { summarizeProjects } from "@/lib/projects";
 
 type Row = {
   id: string;
@@ -109,15 +110,7 @@ export function ArtChat() {
     const habitsDone = HABITS.filter((h) => habitsMap.get(h.key)).map((h) => h.label);
     const habitsPending = HABITS.filter((h) => !habitsMap.get(h.key)).map((h) => h.label);
 
-    const plans: Record<string, { done: number; total: number }> = {
-      mr: { done: 0, total: 0 },
-      tech: { done: 0, total: 0 },
-    };
-    (plansRes.data ?? []).forEach((p) => {
-      if (!plans[p.plan_key]) plans[p.plan_key] = { done: 0, total: 0 };
-      plans[p.plan_key].total++;
-      if (p.done) plans[p.plan_key].done++;
-    });
+    const projectsProgress = summarizeProjects((plansRes.data ?? []) as { plan_key: string; done: boolean }[]);
 
     const todayTasks = (tasksRes.data ?? []).map((t) => `${t.done ? "✓" : "○"} ${t.text}`);
 
@@ -128,9 +121,7 @@ export function ArtChat() {
       habitsPending,
       ritualDone: logRes.data?.ritual_done ?? false,
       morningWriting: logRes.data?.morning_writing ?? "",
-      mrProgress: `${plans.mr.done}/${plans.mr.total}`,
-      techProgress: `${plans.tech.done}/${plans.tech.total}`,
-      funilIdalina: "—",
+      projectsProgress,
       todayTasks,
     };
   }

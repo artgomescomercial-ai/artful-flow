@@ -5,6 +5,7 @@ import { generateAlterEgo } from "@/lib/alter-ego.functions";
 import { HABITS } from "@/lib/habits";
 import { todayISO, addDays, isoDate } from "@/lib/date-utils";
 import { ArtChat } from "./ArtChat";
+import { summarizeProjects } from "@/lib/projects";
 
 
 type Msg = { id: string; date: string; message: string; created_at: string };
@@ -69,15 +70,7 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
       const habitsPending = HABITS.filter((h) => !habitsMap.get(h.key)).map((h) => ({ label: h.label, done: false }));
 
       // plans
-      const plans: Record<string, { done: number; total: number }> = {
-        mr: { done: 0, total: 0 },
-        tech: { done: 0, total: 0 },
-      };
-      (plansRes.data ?? []).forEach((p: { plan_key: string; done: boolean }) => {
-        if (!plans[p.plan_key]) plans[p.plan_key] = { done: 0, total: 0 };
-        plans[p.plan_key].total++;
-        if (p.done) plans[p.plan_key].done++;
-      });
+      const projectsProgress = summarizeProjects((plansRes.data ?? []) as { plan_key: string; done: boolean }[]);
 
       // weekly summary
       const perHabit: Record<string, { done: number; total: number }> = {};
@@ -113,10 +106,7 @@ export function VoiceTab({ autoGenerate = false }: { autoGenerate?: boolean }) {
           habitsPending,
           ritualDone: logRes.data?.ritual_done ?? false,
           morningWriting: logRes.data?.morning_writing ?? "",
-          plansProgress: [
-            { name: "MR / Audiovisual", done: plans.mr?.done ?? 0, total: plans.mr?.total ?? 0 },
-            { name: "Trilha Tech", done: plans.tech?.done ?? 0, total: plans.tech?.total ?? 0 },
-          ],
+          plansProgress: projectsProgress,
           weeklySummary: {
             avgHabitsPerDay,
             mostConsistent,

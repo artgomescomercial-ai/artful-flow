@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { HABITS, type HabitKey } from "@/lib/habits";
 import { todayISO, formatLongPT, addDays, isoDate } from "@/lib/date-utils";
 import { suggestTasks, type ArtSuggestion } from "@/lib/task-suggestion.functions";
+import { summarizeProjects } from "@/lib/projects";
 
 type DailyLog = {
   date: string;
@@ -32,9 +33,11 @@ type Task = {
 };
 
 const CAT_STYLES: Record<string, { label: string; bg: string; fg: string }> = {
-  mr:         { label: "MR",         bg: "#3266ad33", fg: "#8AB4FF" },
+  crivo:      { label: "Crivo",      bg: "#3266ad33", fg: "#8AB4FF" },
   tech:       { label: "Tech",       bg: "#7F77DD33", fg: "#B7B0FF" },
-  cliente:    { label: "Cliente",    bg: "#BA751733", fg: "#F4C27A" },
+  afiliado:   { label: "Afiliado",   bg: "#1D9E7533", fg: "#7BE0BA" },
+  edicao:     { label: "Edição PJ",  bg: "#BA751733", fg: "#F4C27A" },
+  ceisc:      { label: "Ceisc",      bg: "#EA761A33", fg: "#FFB77A" },
   habito:     { label: "Hábito",     bg: "#1D9E7533", fg: "#7BE0BA" },
   pessoal:    { label: "Pessoal",    bg: "#6b728033", fg: "#C7CBD3" },
   financeiro: { label: "Financeiro", bg: "#EA761A33", fg: "#FFB77A" },
@@ -295,11 +298,7 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
           .maybeSingle(),
       ]);
       const items = (planItemsRes.data as { plan_key: string; done: boolean }[] | null) ?? [];
-      const bucket = (kwRe: RegExp) => items.filter((i) => kwRe.test(i.plan_key));
-      const mrItems = bucket(/mr|audiovisual/i);
-      const techItems = bucket(/tech/i);
-      const mrDone = mrItems.filter((i) => i.done).length;
-      const techDone = techItems.filter((i) => i.done).length;
+       const projectsProgress = summarizeProjects(items);
 
       const habitosMarcados = HABITS.filter((h) => habits[h.key]).map((h) => h.label);
       const pendentes = tasks
@@ -318,11 +317,7 @@ export function TodayTab({ onOpenVoice }: { onOpenVoice?: () => void } = {}) {
           horaAtual: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
           habitosMarcados,
           tarefasPendentes: pendentes,
-          etapaIdalina: "—",
-          mrDone,
-          mrTotal: mrItems.length,
-          techDone,
-          techTotal: techItems.length,
+          projectsProgress,
           ultimaMensagemART: lastMsgRes.data?.message ?? "",
         },
       });
