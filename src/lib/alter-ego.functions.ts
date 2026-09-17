@@ -15,7 +15,6 @@ const Input = z.object({
   plansProgress: z.array(
     z.object({ name: z.string(), done: z.number(), total: z.number() }),
   ),
-  funilIdalina: z.string().optional().default("—"),
   weeklySummary: z
     .object({
       avgHabitsPerDay: z.number(),
@@ -109,10 +108,9 @@ THIS IS.`;
     const doneList = data.habitsDone.map((h) => h.label).join(", ") || "nenhum ainda";
     const pendingList = data.habitsPending.map((h) => h.label).join(", ") || "nenhum";
     const totalHabits = data.habitsDone.length + data.habitsPending.length;
-    const mr = data.plansProgress.find((p) => /mr|audiovisual/i.test(p.name));
-    const tech = data.plansProgress.find((p) => /tech/i.test(p.name));
-    const mrText = mr ? `${mr.done}/${mr.total}` : "0/0";
-    const techText = tech ? `${tech.done}/${tech.total}` : "0/0";
+    const projectsText = data.plansProgress
+      .map((project) => `${project.name}: ${project.done}/${project.total}`)
+      .join(" | ") || "nenhum projeto registrado";
 
     const weeklyBlock = data.weeklySummary
       ? `Últimos 7 dias: média ${data.weeklySummary.avgHabitsPerDay.toFixed(1)}/${HABITS.length} hábitos/dia. Mais consistente: ${data.weeklySummary.mostConsistent}. Menos consistente: ${data.weeklySummary.leastConsistent}. Ritual matinal: ${data.weeklySummary.ritualDaysOutOf7}/7 dias.`
@@ -124,9 +122,7 @@ Hábitos cumpridos (${data.habitsDone.length}/${totalHabits}): ${doneList}
 Hábitos pendentes: ${pendingList}
 Ritual matinal: ${data.ritualDone ? "concluído" : "não feito"}
 ${escrita ? `Escrita de hoje: "${escrita}"` : "Sem escrita hoje"}
-Progresso MR: ${mrText} etapas
-Progresso Tech: ${techText} etapas
-Funil Idalina: ${data.funilIdalina}
+Projetos ativos: ${projectsText}
 ${weeklyBlock}
 
 Fale comigo agora.`;
