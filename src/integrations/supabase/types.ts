@@ -22,6 +22,7 @@ export type Database = {
           id: string
           message: string
         }
+        ComputedFields: never
         Insert: {
           context?: Json | null
           created_at?: string
@@ -45,6 +46,7 @@ export type Database = {
           id: string
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           archived_at?: string | null
@@ -68,6 +70,7 @@ export type Database = {
           saved_to_banco: boolean
           session_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -107,6 +110,7 @@ export type Database = {
           sleep_hours: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closed?: boolean
           created_at?: string
@@ -139,6 +143,7 @@ export type Database = {
           executed_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           date: string
           executed_at?: string
@@ -167,6 +172,7 @@ export type Database = {
           suggested_by_art: boolean
           text: string
         }
+        ComputedFields: never
         Insert: {
           categoria?: string | null
           created_at?: string
@@ -214,6 +220,7 @@ export type Database = {
           quantity: number | null
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           carb_g?: number
           date: string
@@ -250,6 +257,7 @@ export type Database = {
           done: boolean
           habit_key: string
         }
+        ComputedFields: never
         Insert: {
           date: string
           done?: boolean
@@ -271,6 +279,7 @@ export type Database = {
           source: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -302,6 +311,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           category: string
@@ -338,6 +348,7 @@ export type Database = {
           plan_key: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done?: boolean
@@ -377,6 +388,7 @@ export type Database = {
           serving_g: number | null
           sodium_100g: number | null
         }
+        ComputedFields: never
         Insert: {
           barcode: string
           brand?: string | null
