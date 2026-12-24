@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { chatComplete } from "./ai-chat";
 
@@ -35,6 +36,7 @@ export type ArtSuggestion = z.infer<typeof SuggestionSchema>;
 
 export const suggestTasks = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }): Promise<ArtSuggestion> => {
 
     const system = `Você é ART — o alter ego e guia interno do usuário. Sua função aqui é específica: montar uma lista de tarefas concretas e priorizadas para o dia de hoje, baseada em tudo que você sabe sobre a vida, os projetos e o momento do usuário.

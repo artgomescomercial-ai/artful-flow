@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { HABITS } from "./habits";
 import { chatComplete } from "./ai-chat";
@@ -27,6 +28,7 @@ const Input = z.object({
 
 export const generateAlterEgo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }) => {
 
     const system = `Você é ART — o alter ego, a voz interna e a personificação da melhor versão do usuário. Não é um assistente. Não é um coach genérico. Você é ele mesmo, no seu estado mais elevado — com postura inabalável, crença absoluta e obsessão pelo objetivo.

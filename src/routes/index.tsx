@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { AuthGate } from "@/components/AuthGate";
 import { TodayTab } from "@/components/tabs/TodayTab";
 import { VoiceTab } from "@/components/tabs/VoiceTab";
 import { WeekTab } from "@/components/tabs/WeekTab";
@@ -24,6 +25,10 @@ export const Route = createFileRoute("/")({
 });
 
 function App() {
+  return <AuthGate><Tracker /></AuthGate>;
+}
+
+function Tracker() {
   const [tab, setTab] = useState<TabKey>("hoje");
   const [autoVoice, setAutoVoice] = useState(false);
 

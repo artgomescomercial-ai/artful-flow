@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { chatComplete } from "./ai-chat";
 
@@ -21,6 +22,7 @@ const AnalyzeInput = z.object({
 
 export const analyzeFood = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => AnalyzeInput.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }) => {
 
     const system = `Você é um nutricionista. Retorne SEMPRE apenas JSON válido, sem markdown, sem texto extra. Estime valores nutricionais realistas de acordo com a quantidade informada.`;
@@ -105,6 +107,7 @@ const SuggestInput = z.object({
 
 export const suggestMeal = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SuggestInput.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }) => {
 
     const system = `Você é um nutricionista especializado em ganho de massa com alimentação natural para pessoas pré-diabéticas com colesterol alterado.
@@ -222,6 +225,7 @@ const ValidateInput = z.object({
 
 export const validateScannedProduct = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ValidateInput.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }) => {
 
     const system = `Você é a ART Nutri — nutricionista pessoal. ${USER_CONTEXT}

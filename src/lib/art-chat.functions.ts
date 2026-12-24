@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { ART_SYSTEM_PROMPT, ART_CHAT_ADDENDUM } from "./art-persona";
 import { chatComplete } from "./ai-chat";
@@ -43,6 +44,7 @@ function buildContextBlock(c: z.infer<typeof Ctx>) {
 
 export const chatWithArt = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
+  .middleware([requireSupabaseAuth])
   .handler(async ({ data }) => {
     const systemBase =
       ART_SYSTEM_PROMPT +
